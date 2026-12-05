@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Comment from "../../../../../models/Comment";
+import Post from "../../../../../models/Post";
 import { revalidateTag } from "next/cache";
 import { getAuthUser, isValidId, jsonError } from "../../../../../lib/apiAuth";
 
@@ -11,7 +12,7 @@ export async function DELETE(req, { params }) {
     const { id } = await params;
     if (!isValidId(id)) return jsonError("Invalid comment id", 400);
 
-    const comment = await Comment.findById(id).select("userId").lean();
+    const comment = await Comment.findById(id).select("userId postId").lean();
     if (!comment) return jsonError("Comment not found", 404);
 
     if (auth.role !== "admin" && String(comment.userId) !== auth.id) {
@@ -19,6 +20,10 @@ export async function DELETE(req, { params }) {
     }
 
     await Comment.findByIdAndDelete(id);
+    await Post.updateOne(
+      { _id: comment.postId },
+      { $pull: { comments: comment._id } }
+    );
 
     revalidateTag("allPosts");
     return NextResponse.json({ message: "Comment Deleted Successfully!" });

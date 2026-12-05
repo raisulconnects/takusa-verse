@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Post from "../../../../../models/Post";
+import Comment from "../../../../../models/Comment";
 import User from "../../../../../models/User";
 import { getAuthUser, isValidId, jsonError } from "../../../../../lib/apiAuth";
 
@@ -19,6 +20,7 @@ export async function DELETE(req, { params }) {
     }
 
     const deletedPost = await Post.findByIdAndDelete(id);
+    await Comment.deleteMany({ postId: id });
 
     return NextResponse.json({
       message: "Post deleted successfully!",
