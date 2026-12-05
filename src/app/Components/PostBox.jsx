@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Loader2, X, Image as ImageIcon, Video, Type, Send, Sparkles } from "lucide-react";
 import { useFeedProvider } from "../Providers/FeedProvider";
 import apiRequest from "../../../lib/apiRequest";
+import { POST_MAX, TITLE_MAX } from "../../../lib/limits";
 import ErrorNotice from "./ErrorNotice";
 
 export default function PostBox() {
@@ -184,10 +185,10 @@ export default function PostBox() {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Add a catchy title..."
             className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all text-base"
-            maxLength={150}
+            maxLength={TITLE_MAX}
           />
           <span className="absolute right-3 top-2.5 text-[10px] font-medium text-slate-400 dark:text-slate-500">
-            {title.length}/150
+            {title.length}/{TITLE_MAX}
           </span>
         </div>
       )}
@@ -200,10 +201,10 @@ export default function PostBox() {
           placeholder="What's on your mind today..."
           className="w-full p-4 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 resize-none transition-all text-sm sm:text-base font-medium min-h-[110px]"
           rows={3}
-          maxLength={600}
+          maxLength={POST_MAX}
         />
         <span className="absolute right-3 bottom-3 text-[10px] font-medium text-slate-400 dark:text-slate-500">
-          {post.length}/600
+          {post.length}/{POST_MAX}
         </span>
       </div>
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import apiRequest from "../../../lib/apiRequest";
+import { EMAIL_MAX, NAME_MAX, PASSWORD_MIN } from "../../../lib/limits";
 import { User, Mail, Lock, Loader2, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function Register() {
@@ -79,6 +80,7 @@ export default function Register() {
                 type="text"
                 id="name"
                 name="name"
+                maxLength={NAME_MAX}
                 placeholder="Alex Morgan"
                 className="w-full pl-11 pr-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 transition-all text-sm font-medium"
                 value={name}
@@ -101,6 +103,7 @@ export default function Register() {
                 type="email"
                 id="email"
                 name="email"
+                maxLength={EMAIL_MAX}
                 placeholder="you@example.com"
                 className="w-full pl-11 pr-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 transition-all text-sm font-medium"
                 onChange={(e) => setEmail(e.target.value)}
@@ -123,6 +126,7 @@ export default function Register() {
                 type={showPassword ? "text" : "password"}
                 id="password"
                 name="password"
+                minLength={PASSWORD_MIN}
                 placeholder="••••••••"
                 className="w-full pl-11 pr-11 py-2.5 bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 transition-all text-sm font-medium"
                 onChange={(e) => setPassword(e.target.value)}
@@ -138,6 +142,10 @@ export default function Register() {
               </button>
             </div>
           </div>
+
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Use at least {PASSWORD_MIN} characters.
+          </p>
 
           {/* Confirm Password */}
           <div className="space-y-1.5">

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Post from "../../../../models/Post";
 import { revalidateTag } from "next/cache";
 import { getAuthUser, jsonError } from "../../../../lib/apiAuth";
+import { POST_MAX, TITLE_MAX } from "../../../../lib/limits";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,6 +27,13 @@ export async function POST(req) {
       !isOptionalUrl(videoUrl)
     ) {
       return jsonError("Invalid fields", 400);
+    }
+
+    if (title?.length > TITLE_MAX) {
+      return jsonError(`Title can be at most ${TITLE_MAX} characters`, 400);
+    }
+    if (post?.length > POST_MAX) {
+      return jsonError(`Post can be at most ${POST_MAX} characters`, 400);
     }
 
     if (!post?.trim() && !imageUrl && !videoUrl) {

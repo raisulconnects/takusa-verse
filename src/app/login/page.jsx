@@ -26,7 +26,11 @@ export default function Login() {
       });
 
       if (res.error) {
-        throw new Error("Invalid Credentials!");
+        throw new Error(
+          res.error === "TooManyAttempts"
+            ? "Too many attempts. Please try again later."
+            : "Invalid Credentials!"
+        );
       } else {
         setLoading(false);
         router.push("/public-feed");

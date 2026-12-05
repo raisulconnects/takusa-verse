@@ -5,6 +5,7 @@ import {
   isValidId,
   jsonError,
 } from "../../../../../../lib/apiAuth";
+import { POST_MAX } from "../../../../../../lib/limits";
 
 export async function PUT(req, { params }) {
   try {
@@ -17,6 +18,10 @@ export async function PUT(req, { params }) {
     const { updatedText } = (await req.json().catch(() => null)) || {};
     if (typeof updatedText !== "string") {
       return jsonError("Invalid text", 400);
+    }
+
+    if (updatedText.length > POST_MAX) {
+      return jsonError(`Post can be at most ${POST_MAX} characters`, 400);
     }
 
     const post = await Post.findById(id)

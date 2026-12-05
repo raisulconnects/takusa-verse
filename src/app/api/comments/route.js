@@ -6,6 +6,7 @@ import Comment from "../../../../models/Comment";
 import Post from "../../../../models/Post";
 import User from "../../../../models/User";
 import { getAuthUser, isValidId, jsonError } from "../../../../lib/apiAuth";
+import { COMMENT_MAX } from "../../../../lib/limits";
 
 export async function POST(req) {
   try {
@@ -16,6 +17,10 @@ export async function POST(req) {
 
     if (!isValidId(postId) || typeof comment !== "string" || !comment.trim()) {
       return jsonError("Invalid fields", 400);
+    }
+
+    if (comment.length > COMMENT_MAX) {
+      return jsonError(`Comment can be at most ${COMMENT_MAX} characters`, 400);
     }
 
     if (!(await Post.exists({ _id: postId }))) {
