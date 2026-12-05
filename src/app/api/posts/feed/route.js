@@ -1,26 +1,49 @@
 import Post from "@/../models/Post";
 import User from "@/../models/User";
-import { getAuthUser, jsonError } from "@/../lib/apiAuth";
+import { getAuthUser, isValidId, jsonError } from "@/../lib/apiAuth";
 
+const MAX_LIMIT = 20;
+
+// Pages are requested as "posts older than the last one I have", so posts
+// added or deleted while scrolling don't shift the pages.
 export async function GET(req) {
   try {
     const auth = await getAuthUser();
     if (!auth) return jsonError("Unauthorized", 401);
 
     const { searchParams } = new URL(req.url);
-    const skip = parseInt(searchParams.get("skip")) || 0;
-    const limit = parseInt(searchParams.get("limit")) || 5;
+    const limit = Math.min(
+      Math.max(parseInt(searchParams.get("limit")) || 5, 1),
+      MAX_LIMIT
+    );
+    const before = searchParams.get("before");
+    const beforeId = searchParams.get("beforeId");
 
-    const posts = await Post.find()
+    let filter = {};
+    if (before !== null || beforeId !== null) {
+      const date = new Date(before ?? "");
+      if (Number.isNaN(date.getTime()) || !isValidId(beforeId)) {
+        return jsonError("Invalid cursor", 400);
+      }
+      // _id breaks ties between posts created at the same instant
+      filter = {
+        $or: [
+          { createdAt: { $lt: date } },
+          { createdAt: date, _id: { $lt: beforeId } },
+        ],
+      };
+    }
+
+    // One extra post shows whether another page exists
+    const found = await Post.find(filter)
       .populate({ path: "user", select: "name role", model: User })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1)
       .lean();
 
     return Response.json({
-      posts,
-      hasMore: posts.length === limit, // If returned less than limit → no more posts
+      posts: found.slice(0, limit),
+      hasMore: found.length > limit,
     });
   } catch (err) {
     console.error("Feed API error:", err);

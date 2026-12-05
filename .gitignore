@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# backups written by scripts/repair-comments.mjs
+/comment-repair-backup-*.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

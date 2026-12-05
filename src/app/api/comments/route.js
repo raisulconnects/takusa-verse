@@ -28,9 +28,15 @@ export async function POST(req) {
       postId,
     });
 
-    await Post.findByIdAndUpdate(postId, {
+    const updatedPost = await Post.findByIdAndUpdate(postId, {
       $push: { comments: newComment },
     });
+
+    // The post was deleted while the comment was being saved
+    if (!updatedPost) {
+      await Comment.findByIdAndDelete(newComment._id);
+      return jsonError("Post not found", 404);
+    }
 
     return NextResponse.json({
       message: "Comment and Post Updated!",
