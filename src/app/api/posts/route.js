@@ -1,76 +1,53 @@
 import { NextResponse } from "next/server";
-import connectDB from "../../../../lib/connectDB";
-import Post from "@/app/../../models/Post";
-import User from "@/app/../../models/User";
+import Post from "../../../../models/Post";
 import { revalidateTag } from "next/cache";
+import { getAuthUser, jsonError } from "../../../../lib/apiAuth";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function POST(DATA) {
-  const data = await DATA.json();
+const isOptionalString = (v) => v == null || typeof v === "string";
+const isOptionalUrl = (v) =>
+  isOptionalString(v) && (!v || v.startsWith("https://"));
 
+export async function POST(req) {
   try {
-    await connectDB();
+    const auth = await getAuthUser();
+    if (!auth) return jsonError("Unauthorized", 401);
+
+    // Only these fields are accepted from the client
+    const { title, post, imageUrl, videoUrl } =
+      (await req.json().catch(() => null)) || {};
 
     if (
-      !data.user ||
-      ((!data.post || !data.post.trim()) && !data.imageUrl && !data.videoUrl)
+      !isOptionalString(title) ||
+      !isOptionalString(post) ||
+      !isOptionalUrl(imageUrl) ||
+      !isOptionalUrl(videoUrl)
     ) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
+      return jsonError("Invalid fields", 400);
     }
 
-    var the_post = await Post.create(data);
-  } catch (e) {
-    console.log(e.message);
-    return NextResponse.json({ error: e.message }, { status: 500 });
-  }
-
-  revalidateTag("allPosts");
-
-  return NextResponse.json({
-    message: "Post was Created Successfully!",
-    the_post,
-  });
-}
-
-export async function GET() {
-  try {
-    await connectDB();
-    const allPosts = await Post.find()
-      .populate("userId", "name email role")
-      .sort({ createdAt: -1 });
-    return NextResponse.json(allPosts);
-  } catch (e) {
-    console.log(e.message);
-    return NextResponse.json({ message: "An Error Occured!" });
-  }
-}
-
-export async function DELETE(req, { params }) {
-  const { id } = params;
-
-  try {
-    await connectDB();
-
-    const deletedPost = await Post.findByIdAndDelete(id);
-
-    if (!deletedPost) {
-      return NextResponse.json({ message: "Post not found" }, { status: 404 });
+    if (!post?.trim() && !imageUrl && !videoUrl) {
+      return jsonError("Missing required fields", 400);
     }
+
+    const the_post = await Post.create({
+      user: auth.id,
+      title: title || "",
+      post: post || "",
+      imageUrl: imageUrl || null,
+      videoUrl: videoUrl || null,
+    });
+
+    revalidateTag("allPosts");
 
     return NextResponse.json({
-      message: "Post deleted successfully!",
-      deletedPost,
+      message: "Post was Created Successfully!",
+      the_post,
     });
   } catch (e) {
-    console.error("Error deleting post:", e.message);
-    return NextResponse.json(
-      { message: "Error occurred while deleting the post", error: e.message },
-      { status: 500 }
-    );
+    console.error(e.message);
+    return jsonError("Failed to create post", 500);
   }
 }

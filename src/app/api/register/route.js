@@ -17,12 +17,12 @@ export async function POST(DATA) {
   const { name, email, password } = await DATA.json();
   let hashedPassword = await bcrypt.hash(password, 10);
 
-  const user = await User.create({
+  await User.create({
     name: name,
     email: email,
     password: hashedPassword,
     role: "user",
   });
 
-  return NextResponse.json({ message: "User was created Successfully!", user });
+  return NextResponse.json({ message: "User was created Successfully!" });
 }

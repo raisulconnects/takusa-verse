@@ -83,10 +83,6 @@ export default function Post({ post }) {
       // 2️⃣ Send actual request
       const res = await fetch(`/api/posts/${postid}`, {
         method: "PUT",
-        headers: {
-          "Content-type": "application/json",
-        },
-        body: JSON.stringify({ userId: data.user.id }),
       });
 
       if (!res.ok) {
