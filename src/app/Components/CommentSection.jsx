@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Comment from "@/app/Components/Comment";
 import { Send, Loader2, MessageSquare } from "lucide-react";
+import apiRequest from "../../../lib/apiRequest";
+import ErrorNotice from "./ErrorNotice";
 
 export default function CommentSection({ postId }) {
   const { data: session } = useSession();
@@ -12,23 +14,29 @@ export default function CommentSection({ postId }) {
   const [loading, setLoading] = useState(true); // handles initial fetch
   const [posting, setPosting] = useState(false); // handles comment posting
 
+  const [loadError, setLoadError] = useState("");
+  const [postError, setPostError] = useState("");
+
+  const loadComments = useCallback(async () => {
+    try {
+      const data = await apiRequest(
+        `/api/comments?postId=${postId}`,
+        { cache: "no-store" },
+        "Comments couldn't be loaded."
+      );
+      setComments(Array.isArray(data?.data) ? data.data : []);
+      setLoadError("");
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [postId]);
+
   // 🔹 Fetch comments on mount or postId change
   useEffect(() => {
-    const fetchComments = async () => {
-      try {
-        const res = await fetch(`/api/comments?postId=${postId}`, {
-          cache: "no-store",
-        });
-        const data = await res.json();
-        setComments(Array.isArray(data.data) ? data.data : []);
-      } catch (err) {
-        console.error("❌ Fetch Comments Error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchComments();
-  }, [postId]);
+    loadComments();
+  }, [loadComments]);
 
   // 🔹 Post a new comment
   const handleCommentPost = async () => {
@@ -37,23 +45,20 @@ export default function CommentSection({ postId }) {
 
     try {
       setPosting(true);
-      const postRes = await fetch("/api/comments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          comment: inputComment,
-          postId,
-        }),
-      });
-      if (!postRes.ok) throw new Error("Failed to post comment");
-
-      // Refresh comments after posting
-      const res = await fetch(`/api/comments?postId=${postId}`);
-      const data = await res.json();
-      setComments(Array.isArray(data.data) ? data.data : []);
+      setPostError("");
+      await apiRequest(
+        "/api/comments",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ comment: inputComment, postId }),
+        },
+        "Your comment couldn't be posted."
+      );
       setInputComment("");
+      await loadComments();
     } catch (err) {
-      console.error("❌ Post Comment Error:", err);
+      setPostError(err.message); // the typed text is kept
     } finally {
       setPosting(false);
     }
@@ -122,8 +127,19 @@ export default function CommentSection({ postId }) {
         </button>
       </div>
 
+      <ErrorNotice message={postError} className="mb-3" />
+      <ErrorNotice message={loadError} className="mb-3">
+        <button
+          type="button"
+          onClick={loadComments}
+          className="underline font-bold cursor-pointer shrink-0"
+        >
+          Try again
+        </button>
+      </ErrorNotice>
+
       {/* 🔹 Comments list or empty message */}
-      {comments.length === 0 ? (
+      {loadError && comments.length === 0 ? null : comments.length === 0 ? (
         <div className="text-center py-6 px-4 bg-slate-50/50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
           <MessageSquare className="w-6 h-6 text-slate-300 dark:text-slate-600 mx-auto mb-1" />
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">No comments yet</p>
@@ -135,11 +151,7 @@ export default function CommentSection({ postId }) {
             <Comment
               key={cmnt._id}
               comment={cmnt}
-              commentsUpdater={async () => {
-                const res = await fetch(`/api/comments?postId=${postId}`);
-                const data = await res.json();
-                setComments(Array.isArray(data.data) ? data.data : []);
-              }}
+              commentsUpdater={loadComments}
             />
           ))}
         </div>

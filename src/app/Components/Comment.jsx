@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Trash2, AlertTriangle } from "lucide-react";
 import timeAgo from "../../../lib/timeAgo";
 import AdminName from "./AdminName";
+import ErrorNotice from "./ErrorNotice";
+import apiRequest from "../../../lib/apiRequest";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
@@ -13,6 +15,7 @@ export default function Comment({ comment, commentsUpdater }) {
   const { data: session } = useSession();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const confirmTimer = useRef(null);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     return () => {
@@ -21,16 +24,20 @@ export default function Comment({ comment, commentsUpdater }) {
   }, []);
 
   const handleDeleteComment = async (id) => {
+    setDeleteError("");
     try {
-      await fetch(`/api/comments/${id}`, {
-        method: "DELETE",
-      });
-
-      router.refresh();
-      commentsUpdater();
+      await apiRequest(
+        `/api/comments/${id}`,
+        { method: "DELETE" },
+        "The comment couldn't be deleted."
+      );
     } catch (e) {
-      console.log(e.message);
+      // 404 means it is already gone
+      if (e.status !== 404) return setDeleteError(e.message);
     }
+
+    router.refresh();
+    commentsUpdater();
   };
 
   const handleDeleteClick = (id) => {
@@ -99,6 +106,7 @@ export default function Comment({ comment, commentsUpdater }) {
         <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1 leading-relaxed font-medium">
           {comment.comment}
         </p>
+        <ErrorNotice message={deleteError} className="mt-2" />
       </div>
     </div>
   );

@@ -7,17 +7,22 @@ import timeAgo from "../../../lib/timeAgo";
 import { useEffect, useRef, useState } from "react";
 import CommentSection from "./CommentSection";
 import AdminName from "./AdminName";
+import ErrorNotice from "./ErrorNotice";
+import apiRequest from "../../../lib/apiRequest";
 import Link from "next/link";
 import Image from "next/image";
 import { useFeedProvider } from "../Providers/FeedProvider";
 import { Heart, MessageSquare, Clock, Pencil, Trash2, Check, AlertTriangle, X, Maximize2 } from "lucide-react";
 
-export default function Post({ post }) {
+export default function Post({ post, onDeleted }) {
   const { triggerRefreseh } = useFeedProvider();
   const { data } = useSession();
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
-  const [editedText, setEditedText] = useState(post.post);
+  const [savedText, setSavedText] = useState(post.post || "");
+  const [editedText, setEditedText] = useState(post.post || "");
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const confirmTimer = useRef(null);
@@ -50,15 +55,21 @@ export default function Post({ post }) {
   );
 
   const handleDelete = async (postid) => {
+    setActionError("");
     try {
-      await fetch(`/api/posts/${postid}`, {
-        method: "DELETE",
-      });
-      triggerRefreseh();
-      router.refresh();
+      await apiRequest(
+        `/api/posts/${postid}`,
+        { method: "DELETE" },
+        "The post couldn't be deleted."
+      );
     } catch (e) {
-      console.log(e.message);
+      // 404 means it is already gone, which is what was asked for
+      if (e.status !== 404) return setActionError(e.message);
     }
+
+    if (onDeleted) return onDeleted();
+    triggerRefreseh();
+    router.refresh();
   };
 
   const handleDeleteClick = (postid) => {
@@ -76,41 +87,57 @@ export default function Post({ post }) {
     if (!data?.user?.id) return; // user must be logged in
 
     // 1️⃣ Instantly update UI
+    setActionError("");
     setOptimisticIsLiked((prev) => !prev);
     setOptimisticLikes((prev) => (optimisticIsLiked ? prev - 1 : prev + 1));
 
     try {
       // 2️⃣ Send actual request
-      const res = await fetch(`/api/posts/${postid}`, {
-        method: "PUT",
-      });
-
-      if (!res.ok) {
-        // 3️⃣ Rollback if failed
-        setOptimisticIsLiked((prev) => !prev);
-        setOptimisticLikes((prev) => (optimisticIsLiked ? prev + 1 : prev - 1));
-      }
+      await apiRequest(
+        `/api/posts/${postid}`,
+        { method: "PUT" },
+        "Your like couldn't be saved."
+      );
     } catch (e) {
-      // 3️⃣ Rollback if error
+      // 3️⃣ Rollback if failed
       setOptimisticIsLiked((prev) => !prev);
       setOptimisticLikes((prev) => (optimisticIsLiked ? prev + 1 : prev - 1));
-      console.log(e.message);
+      setActionError(e.message);
     }
   };
 
+  const cancelEdit = () => {
+    setEditedText(savedText);
+    setActionError("");
+    setIsEditing(false);
+  };
+
   const handleEdit = async function (postid) {
+    if (editedText === savedText) return cancelEdit();
+    if (!editedText.trim() && !post.imageUrl && !post.videoUrl) {
+      return setActionError("Post must contain text, an image, or a video.");
+    }
+
+    setSaving(true);
+    setActionError("");
     try {
-      await fetch(`/api/posts/edit/${postid}`, {
-        method: "PUT",
-        headers: {
-          "Content-type": "application/json",
+      await apiRequest(
+        `/api/posts/edit/${postid}`,
+        {
+          method: "PUT",
+          headers: { "Content-type": "application/json" },
+          body: JSON.stringify({ updatedText: editedText }),
         },
-        body: JSON.stringify({ updatedText: editedText }),
-      });
+        "Your changes couldn't be saved."
+      );
+      setSavedText(editedText);
+      setIsEditing(false);
       triggerRefreseh();
       router.refresh();
     } catch (e) {
-      console.log(e.message);
+      setActionError(e.message); // the editor stays open
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -246,9 +273,11 @@ export default function Post({ post }) {
         </div>
       ) : (
         <p className="text-slate-700 dark:text-slate-200 text-sm sm:text-base leading-relaxed mb-4 pl-3 border-l-2 border-rose-400 dark:border-rose-500 font-medium whitespace-pre-line">
-          {post.post}
+          {savedText}
         </p>
       )}
+
+      <ErrorNotice message={actionError} className="mb-3" />
 
       {/* Action Buttons Bar */}
       <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -278,20 +307,24 @@ export default function Post({ post }) {
 
         {/* Edit Button */}
         {isEditing ? (
-          <button
-            className="py-2 px-4 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer"
-            onClick={() => {
-              if (editedText === post.post) {
-                setIsEditing(false);
-                return;
-              }
-              handleEdit(post._id);
-              setIsEditing(false);
-            }}
-          >
-            <Check className="w-4 h-4" />
-            <span>Save</span>
-          </button>
+          <>
+            <button
+              className="py-2 px-4 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              onClick={() => handleEdit(post._id)}
+              disabled={saving}
+            >
+              <Check className="w-4 h-4" />
+              <span>{saving ? "Saving..." : "Save"}</span>
+            </button>
+            <button
+              className="py-2 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              onClick={cancelEdit}
+              disabled={saving}
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Cancel</span>
+            </button>
+          </>
         ) : post?.user?._id === data?.user?.id ? (
           <button
             className="py-2 px-3 rounded-xl font-semibold text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer"

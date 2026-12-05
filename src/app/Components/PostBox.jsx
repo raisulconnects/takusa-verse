@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, X, Image as ImageIcon, Video, Type, Send, Sparkles } from "lucide-react";
 import { useFeedProvider } from "../Providers/FeedProvider";
+import apiRequest from "../../../lib/apiRequest";
+import ErrorNotice from "./ErrorNotice";
 
 export default function PostBox() {
   const [post, setPost] = useState("");
@@ -20,13 +22,17 @@ export default function PostBox() {
   const [videoPreview, setVideoPreview] = useState(null);
   const [uploading, setUploading] = useState(false);
 
+  const [errorMessage, setErrorMessage] = useState("");
+
   const nextRouter = useRouter();
 
   const hasContent = post.trim() || imageFile || videoFile;
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
+    e.target.value = ""; // so the same file can be picked again
     if (file) {
+      setErrorMessage("");
       setImageFile(file);
       setImagePreview(URL.createObjectURL(file));
       setVideoFile(null);
@@ -36,20 +42,20 @@ export default function PostBox() {
 
   const handleVideoChange = (e) => {
     const file = e.target.files[0];
+    e.target.value = ""; // so the same file can be picked again
     if (!file) return;
 
     if (!file.type.startsWith("video/")) {
       alert("Please select a valid video file.");
-      e.target.value = "";
       return;
     }
 
     if (file.size > 50 * 1024 * 1024) {
       alert("Video is too large. Maximum allowed size is 50MB.");
-      e.target.value = "";
       return;
     }
 
+    setErrorMessage("");
     setVideoFile(file);
     setVideoPreview(URL.createObjectURL(file));
     setImageFile(null);
@@ -66,50 +72,30 @@ export default function PostBox() {
     setVideoPreview(null);
   };
 
-  const uploadToCloudinary = async () => {
-    if (!imageFile) return null;
-    setUploading(true);
+  // kind is "image" or "video". Throws if no URL comes back.
+  const uploadToCloudinary = async (file, kind) => {
     const formData = new FormData();
-    formData.append("file", imageFile);
+    formData.append("file", file);
     formData.append("upload_preset", "takusa_blog");
+    const failed = `The ${kind} upload failed, so nothing was posted.`;
 
+    let res, data;
     try {
-      const res = await fetch(
-        "https://api.cloudinary.com/v1_1/dh5r86rqw/image/upload",
+      res = await fetch(
+        `https://api.cloudinary.com/v1_1/dh5r86rqw/${kind}/upload`,
         { method: "POST", body: formData }
       );
-
-      const data = await res.json();
-      setUploading(false);
-      return data.secure_url;
-    } catch (err) {
-      console.error("Image upload failed:", err);
-      setUploading(false);
-      return null;
+      data = await res.json();
+    } catch {
+      throw new Error(`${failed} Check your connection and try again.`);
     }
-  };
 
-  const uploadVideoToCloudinary = async () => {
-    if (!videoFile) return null;
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", videoFile);
-    formData.append("upload_preset", "takusa_blog");
-
-    try {
-      const res = await fetch(
-        "https://api.cloudinary.com/v1_1/dh5r86rqw/video/upload",
-        { method: "POST", body: formData }
+    if (!res.ok || !data.secure_url) {
+      throw new Error(
+        data.error?.message ? `${failed} ${data.error.message}` : failed
       );
-
-      const data = await res.json();
-      setUploading(false);
-      return data.secure_url;
-    } catch (err) {
-      console.error("Video upload failed:", err);
-      setUploading(false);
-      return null;
     }
+    return data.secure_url;
   };
 
   const handlePost = async () => {
@@ -117,25 +103,35 @@ export default function PostBox() {
 
     try {
       setLoading(true);
+      setErrorMessage("");
 
       let uploadedUrl = null;
-      if (imageFile) uploadedUrl = await uploadToCloudinary();
-
       let uploadedVideoUrl = null;
-      if (videoFile) uploadedVideoUrl = await uploadVideoToCloudinary();
+      if (imageFile || videoFile) {
+        setUploading(true);
+        if (imageFile) {
+          uploadedUrl = await uploadToCloudinary(imageFile, "image");
+        }
+        if (videoFile) {
+          uploadedVideoUrl = await uploadToCloudinary(videoFile, "video");
+        }
+        setUploading(false);
+      }
 
-      const res = await fetch("/api/posts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          post,
-          title: showTitle ? title : "",
-          imageUrl: uploadedUrl,
-          videoUrl: uploadedVideoUrl,
-        }),
-      });
-
-      if (!res.ok) throw new Error("Failed to post");
+      await apiRequest(
+        "/api/posts",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            post,
+            title: showTitle ? title : "",
+            imageUrl: uploadedUrl,
+            videoUrl: uploadedVideoUrl,
+          }),
+        },
+        "Your post couldn't be published."
+      );
 
       setPost("");
       setTitle("");
@@ -144,11 +140,13 @@ export default function PostBox() {
       setVideoFile(null);
       setVideoPreview(null);
 
-      setLoading(false);
       nextRouter.refresh();
       triggerRefreseh();
     } catch (err) {
       console.error(err.message);
+      setErrorMessage(err.message); // text and file are kept for a retry
+    } finally {
+      setUploading(false);
       setLoading(false);
     }
   };
@@ -247,6 +245,8 @@ export default function PostBox() {
           </button>
         </div>
       )}
+
+      <ErrorNotice message={errorMessage} className="mt-3" />
 
       {/* ACTIONS TOOLBAR */}
       <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 gap-2">
