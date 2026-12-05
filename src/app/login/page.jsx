@@ -25,8 +25,6 @@ export default function Login() {
         redirect: false,
       });
 
-      console.log(" --> From Login PageJSX, res => ", res);
-
       if (res.error) {
         throw new Error("Invalid Credentials!");
       } else {

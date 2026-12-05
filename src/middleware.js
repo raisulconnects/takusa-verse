@@ -6,15 +6,11 @@ export default withAuth(
     const token = req.nextauth.token; // user session (JWT)
     const { pathname } = req.nextUrl;
 
-    // console.log("🧠 Middleware running on:", pathname);
-    console.log("🔑 Token present:", !!token);
-
     // ✅ If logged in → block access to login/register
     if (
       token &&
       (pathname.startsWith("/login") || pathname.startsWith("/register"))
     ) {
-      // console.log("➡️ Logged-in user redirected to /public-feed");
       return NextResponse.redirect(new URL("/public-feed", req.url));
     }
 
@@ -23,12 +19,10 @@ export default withAuth(
       !token &&
       (pathname.startsWith("/public-feed") || pathname.startsWith("/profile"))
     ) {
-      // console.log("⛔ Guest redirected to /login");
       return NextResponse.redirect(new URL("/login", req.url));
     }
 
     // ✅ Otherwise allow the request
-    // console.log("✅ Access granted:", pathname);
     return NextResponse.next();
   },
   {
