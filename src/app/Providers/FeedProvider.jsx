@@ -8,7 +8,6 @@ export function FeedContextProvider({ children }) {
   const [refresherCount, setRefresherCount] = useState(0);
 
   const triggerRefreseh = () => {
-    console.log("TriggerRefresh was triggered");
     setRefresherCount((prev) => prev + 1);
   };
 

@@ -4,28 +4,118 @@ import React, { useEffect, useState } from "react";
 import Post from "@/app/Components/Post";
 import CommentSection from "@/app/Components/CommentSection";
 import Link from "next/link";
-import { ArrowLeft, MessageSquare, Loader2 } from "lucide-react";
+import { signOut } from "next-auth/react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  FileQuestion,
+  MessageSquare,
+  RotateCcw,
+} from "lucide-react";
+
+function BackToFeed() {
+  return (
+    <Link
+      href="/public-feed"
+      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold shadow-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+    >
+      <ArrowLeft className="w-4 h-4" />
+      <span>Back to Feed</span>
+    </Link>
+  );
+}
+
+function StatusCard({ icon: Icon, title, message, children }) {
+  return (
+    <div className="min-h-[70vh] flex flex-col items-center justify-center p-6">
+      <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 p-8 rounded-3xl max-w-md w-full shadow-sm text-center space-y-4">
+        <div className="inline-flex p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400">
+          <Icon className="w-6 h-6" />
+        </div>
+        <h1 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          {title}
+        </h1>
+        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          {message}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ShowPosts({ params }) {
   const { postId } = React.use(params);
-  const [post, setPost] = useState(null);
+  const [result, setResult] = useState({ status: "loading", post: null });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let ignore = false; // drop responses for a previous post or attempt
+    const update = (status, post = null) => {
+      if (!ignore) setResult({ status, post });
+    };
+
     const fetchData = async () => {
+      update("loading");
       try {
         const res = await fetch(`/api/posts/${postId}`, { cache: "no-store" });
+
+        // The session is no longer valid, same handling as the feed
+        if (res.status === 401) return signOut({ callbackUrl: "/login" });
+        if (res.status === 404 || res.status === 400) return update("notFound");
         if (!res.ok) throw new Error("Failed to fetch post");
+
         const data = await res.json();
-        setPost(data.OnePost || data);
+        update("ready", data.OnePost);
       } catch (err) {
         console.error("Error fetching post:", err);
+        update("error");
       }
     };
 
-    if (postId) fetchData();
-  }, [postId]);
+    fetchData();
+    return () => {
+      ignore = true;
+    };
+  }, [postId, attempt]);
 
-  if (!post) {
+  const { status, post } = result;
+
+  if (status === "notFound") {
+    return (
+      <StatusCard
+        icon={FileQuestion}
+        title="Post not found"
+        message="This post may have been deleted, or the link is incorrect."
+      >
+        <BackToFeed />
+      </StatusCard>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <StatusCard
+        icon={AlertCircle}
+        title="Couldn't load this post"
+        message="Something went wrong. Check your connection and try again."
+      >
+        <button
+          type="button"
+          onClick={() => setAttempt((n) => n + 1)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>Try again</span>
+        </button>
+        <BackToFeed />
+      </StatusCard>
+    );
+  }
+
+  if (status !== "ready") {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center p-6">
         <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800 p-8 rounded-3xl animate-pulse space-y-4 max-w-2xl w-full shadow-xs">
@@ -41,16 +131,10 @@ export default function ShowPosts({ params }) {
     <div className="min-h-[85vh] flex flex-col items-center py-8 px-4">
       <div className="w-full max-w-2xl space-y-6">
         {/* Back Link */}
-        <Link
-          href="/public-feed"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold shadow-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Feed</span>
-        </Link>
+        <BackToFeed />
 
         {/* Post Card */}
-        <Post post={post} />
+        <Post key={post._id} post={post} />
 
         {/* Dedicated Comments Card */}
         <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
@@ -61,10 +145,9 @@ export default function ShowPosts({ params }) {
             </h2>
           </div>
 
-          <CommentSection postId={post?._id} />
+          <CommentSection postId={post._id} />
         </div>
       </div>
     </div>
   );
 }
-
