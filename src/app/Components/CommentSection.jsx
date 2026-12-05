@@ -8,7 +8,7 @@ import apiRequest from "../../../lib/apiRequest";
 import { COMMENT_MAX } from "../../../lib/limits";
 import ErrorNotice from "./ErrorNotice";
 
-export default function CommentSection({ postId }) {
+export default function CommentSection({ postId, onCountChange }) {
   const { data: session } = useSession();
   const [inputComment, setInputComment] = useState("");
   const [comments, setComments] = useState([]);
@@ -25,14 +25,16 @@ export default function CommentSection({ postId }) {
         { cache: "no-store" },
         "Comments couldn't be loaded."
       );
-      setComments(Array.isArray(data?.data) ? data.data : []);
+      const list = Array.isArray(data?.data) ? data.data : [];
+      setComments(list);
+      onCountChange?.(list.length);
       setLoadError("");
     } catch (err) {
       setLoadError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [postId]);
+  }, [postId, onCountChange]);
 
   // 🔹 Fetch comments on mount or postId change
   useEffect(() => {
@@ -107,6 +109,7 @@ export default function CommentSection({ postId }) {
           }}
           type="text"
           placeholder="Write a comment..."
+          aria-label="Write a comment"
           maxLength={COMMENT_MAX}
           className="flex-1 min-w-0 bg-transparent outline-none text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 font-medium"
         />

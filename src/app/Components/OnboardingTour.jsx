@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import Modal from "./Modal";
 import {
   Sparkles,
   PenLine,
@@ -148,15 +149,6 @@ export default function OnboardingTour() {
     }
   }, [status, session]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") dismiss();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   const dismiss = () => {
     const userId = session?.user?.id;
     try {
@@ -172,7 +164,11 @@ export default function OnboardingTour() {
   const isLast = index === slides.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/70 backdrop-blur-sm animate-fade-in">
+    <Modal
+      onClose={dismiss}
+      aria-labelledby="tour-title"
+      className="bg-slate-900/60 dark:bg-black/70 animate-fade-in"
+    >
       <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xl shadow-slate-950/40 overflow-hidden animate-fade-in-up">
         {/* Top accent bar */}
         <div className={`h-1.5 w-full bg-gradient-to-r ${slide.accent}`} />
@@ -183,6 +179,7 @@ export default function OnboardingTour() {
           onClick={dismiss}
           className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           title="Skip tour"
+          aria-label="Skip tour"
         >
           <X className="w-4 h-4" />
         </button>
@@ -191,7 +188,7 @@ export default function OnboardingTour() {
           {/* Visual */}
           <div className="flex justify-center mb-6">{slide.visual}</div>
 
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3 flex items-center justify-center gap-2">
+          <h2 id="tour-title" className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3 flex items-center justify-center gap-2">
             <Icon className={`w-5 h-5 bg-gradient-to-r ${slide.accent} text-transparent bg-clip-text`} />
             {slide.title}
           </h2>
@@ -241,6 +238,6 @@ export default function OnboardingTour() {
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

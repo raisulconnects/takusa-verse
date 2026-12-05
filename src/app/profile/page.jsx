@@ -2,9 +2,11 @@
 
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
+import Link from "next/link";
+import Image from "next/image";
 import timeAgo from "../../../lib/timeAgo";
 import apiRequest from "../../../lib/apiRequest";
-import { User, Mail, Shield, FileText, MessageSquare, Clock, AlertCircle } from "lucide-react";
+import { Mail, FileText, MessageSquare, Clock, AlertCircle, Heart, Play } from "lucide-react";
 
 export default function Profile() {
   const { data: session } = useSession();
@@ -34,7 +36,6 @@ export default function Profile() {
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      revalidateIfStale: false,
       keepPreviousData: true,
     }
   );
@@ -104,18 +105,51 @@ export default function Profile() {
         ) : (
           <div className="flex flex-col gap-4">
             {posts.map((post) => (
-              <div
+              <Link
                 key={post._id}
-                className="p-5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700 rounded-2xl hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-200 space-y-3"
+                href={`/public-feed/${post._id}`}
+                className="block p-5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700 rounded-2xl hover:bg-white dark:hover:bg-slate-800 hover:border-rose-300 dark:hover:border-rose-800 focus-visible:outline-2 focus-visible:outline-rose-500 transition-all duration-200 space-y-3"
               >
+                <span className="sr-only">Open post: </span>
                 {post.title && (
-                  <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
+                  <h3 className="font-extrabold text-slate-900 dark:text-white text-base break-words">
                     {post.title}
                   </h3>
                 )}
-                <p className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-relaxed line-clamp-3">
-                  {post.post}
-                </p>
+                {post.post && (
+                  <p className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-relaxed line-clamp-3 break-words">
+                    {post.post}
+                  </p>
+                )}
+
+                {post.imageUrl && (
+                  <Image
+                    src={post.imageUrl}
+                    alt="Post image"
+                    width={640}
+                    height={360}
+                    className="w-full h-44 object-cover rounded-xl border border-slate-200/60 dark:border-slate-700"
+                  />
+                )}
+                {post.videoUrl && (
+                  <div className="relative rounded-xl overflow-hidden bg-black">
+                    <video
+                      src={post.videoUrl}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="w-full h-44 object-contain"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <span className="p-3 rounded-full bg-black/60 text-white">
+                        <Play className="w-5 h-5 fill-current" />
+                      </span>
+                    </span>
+                    <span className="sr-only">Video</span>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs font-semibold text-slate-500 dark:text-slate-400 border-t border-slate-200/40 dark:border-slate-700">
                   <div className="flex items-center gap-1">
@@ -123,28 +157,18 @@ export default function Profile() {
                     <span>{timeAgo(post.createdAt)}</span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-rose-600">
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>
-                      {post.comments.length
-                        ? `${post.comments.length} comment(s)`
-                        : "No Comments"}
+                  <div className="flex items-center gap-4 text-rose-600 dark:text-rose-400">
+                    <span className="flex items-center gap-1.5">
+                      <Heart className="w-3.5 h-3.5" />
+                      {post.likes.length} {post.likes.length === 1 ? "Like" : "Likes"}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      {post.commentCount} {post.commentCount === 1 ? "Comment" : "Comments"}
                     </span>
                   </div>
-
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider ${
-                      post.status === "approved"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50"
-                        : post.status === "pending"
-                        ? "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50"
-                        : "bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/50"
-                    }`}
-                  >
-                    {post.status || "published"}
-                  </span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}
