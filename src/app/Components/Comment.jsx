@@ -88,6 +88,7 @@ export default function Comment({ comment, commentsUpdater }) {
               <button
                 className="flex items-center gap-1.5 text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-600 text-white shadow-md shadow-rose-500/30 hover:bg-rose-700 transition-all cursor-pointer"
                 title="Click again to confirm delete"
+                aria-label="Confirm delete comment"
                 onClick={() => handleDeleteClick(comment._id)}
               >
                 <AlertTriangle className="w-3 h-3" />
@@ -97,6 +98,7 @@ export default function Comment({ comment, commentsUpdater }) {
               <button
                 className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-slate-700 opacity-80 group-hover:opacity-100 cursor-pointer"
                 title="Delete comment"
+                aria-label="Delete comment"
                 onClick={() => handleDeleteClick(comment._id)}
               >
                 <Trash2 className="w-3.5 h-3.5" />

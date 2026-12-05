@@ -184,6 +184,7 @@ export default function PostBox() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Add a catchy title..."
+            aria-label="Post title"
             className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all text-base"
             maxLength={TITLE_MAX}
           />
@@ -199,6 +200,7 @@ export default function PostBox() {
           value={post}
           onChange={(e) => setPost(e.target.value)}
           placeholder="What's on your mind today..."
+          aria-label="Post text"
           className="w-full p-4 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 resize-none transition-all text-sm sm:text-base font-medium min-h-[110px]"
           rows={3}
           maxLength={POST_MAX}
@@ -221,6 +223,7 @@ export default function PostBox() {
             onClick={removeImage}
             className="absolute -top-2 -right-2 p-1.5 bg-slate-900/90 text-white rounded-full hover:bg-rose-600 transition-colors shadow-md cursor-pointer"
             title="Remove Image"
+            aria-label="Remove image"
           >
             <X className="w-4 h-4" />
           </button>
@@ -241,6 +244,7 @@ export default function PostBox() {
             onClick={removeVideo}
             className="absolute -top-2 -right-2 p-1.5 bg-slate-900/90 text-white rounded-full hover:bg-rose-600 transition-colors shadow-md cursor-pointer"
             title="Remove Video"
+            aria-label="Remove video"
           >
             <X className="w-4 h-4" />
           </button>
@@ -253,36 +257,40 @@ export default function PostBox() {
       <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {/* Upload Image Button */}
-          <label
-            htmlFor="imageUpload"
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 transition-all cursor-pointer border border-transparent hover:border-rose-200 dark:hover:border-slate-700"
-          >
-            <ImageIcon className="w-4 h-4 text-rose-500" />
-            <span>{imageFile ? "Change Photo" : "Add Photo"}</span>
-          </label>
-          <input
-            id="imageUpload"
-            type="file"
-            accept="image/*"
-            onChange={handleImageChange}
-            className="hidden"
-          />
+          <div className="relative">
+            <input
+              id="imageUpload"
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="sr-only peer"
+            />
+            <label
+              htmlFor="imageUpload"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 transition-all cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-rose-500 border border-transparent hover:border-rose-200 dark:hover:border-slate-700"
+            >
+              <ImageIcon className="w-4 h-4 text-rose-500" />
+              <span>{imageFile ? "Change Photo" : "Add Photo"}</span>
+            </label>
+          </div>
 
           {/* Upload Video Button */}
-          <label
-            htmlFor="videoUpload"
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 transition-all cursor-pointer border border-transparent hover:border-rose-200 dark:hover:border-slate-700"
-          >
-            <Video className="w-4 h-4 text-rose-500" />
-            <span>{videoFile ? "Change Video" : "Add Video"}</span>
-          </label>
-          <input
-            id="videoUpload"
-            type="file"
-            accept="video/*"
-            onChange={handleVideoChange}
-            className="hidden"
-          />
+          <div className="relative">
+            <input
+              id="videoUpload"
+              type="file"
+              accept="video/*"
+              onChange={handleVideoChange}
+              className="sr-only peer"
+            />
+            <label
+              htmlFor="videoUpload"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 transition-all cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-rose-500 border border-transparent hover:border-rose-200 dark:hover:border-slate-700"
+            >
+              <Video className="w-4 h-4 text-rose-500" />
+              <span>{videoFile ? "Change Video" : "Add Video"}</span>
+            </label>
+          </div>
 
           {/* Toggle Title Button */}
           <button

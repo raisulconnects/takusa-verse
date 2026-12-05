@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Post from "../../../../../models/Post";
 import { getAuthUser, isValidId, jsonError } from "../../../../../lib/apiAuth";
+import withCommentCounts from "../../../../../lib/withCommentCounts";
 
 export async function GET(req, { params }) {
   try {
@@ -10,9 +11,10 @@ export async function GET(req, { params }) {
     const { userId } = await params;
     if (!isValidId(userId)) return jsonError("Invalid user id", 400);
 
-    const userPosts = await Post.find({ user: userId }).sort({
-      createdAt: -1,
-    });
+    const found = await Post.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .lean();
+    const userPosts = await withCommentCounts(found);
 
     return NextResponse.json({ message: "Users Posts Found!", userPosts });
   } catch (e) {

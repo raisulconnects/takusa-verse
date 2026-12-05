@@ -3,6 +3,7 @@ import Post from "../../../../../models/Post";
 import Comment from "../../../../../models/Comment";
 import User from "../../../../../models/User";
 import { getAuthUser, isValidId, jsonError } from "../../../../../lib/apiAuth";
+import withCommentCounts from "../../../../../lib/withCommentCounts";
 
 export async function DELETE(req, { params }) {
   try {
@@ -80,7 +81,8 @@ export async function GET(req, { params }) {
       .lean();
     if (!post) return jsonError("Post not found", 404);
 
-    return NextResponse.json({ OnePost: post });
+    const [OnePost] = await withCommentCounts([post]);
+    return NextResponse.json({ OnePost });
   } catch (e) {
     console.error("Error From Api/Posts/[id]: ", e.message);
     return jsonError("An Error Occured!", 500);

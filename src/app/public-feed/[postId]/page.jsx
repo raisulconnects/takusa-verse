@@ -52,6 +52,8 @@ export default function ShowPosts({ params }) {
   const router = useRouter();
   const [result, setResult] = useState({ status: "loading", post: null });
   const [attempt, setAttempt] = useState(0);
+  // Kept up to date by the comment section
+  const [commentCount, setCommentCount] = useState();
 
   useEffect(() => {
     let ignore = false; // drop responses for a previous post or attempt
@@ -139,6 +141,7 @@ export default function ShowPosts({ params }) {
         <Post
           key={post._id}
           post={post}
+          commentCount={commentCount}
           onDeleted={() => router.replace("/public-feed")}
         />
 
@@ -151,7 +154,7 @@ export default function ShowPosts({ params }) {
             </h2>
           </div>
 
-          <CommentSection postId={post._id} />
+          <CommentSection postId={post._id} onCountChange={setCommentCount} />
         </div>
       </div>
     </div>

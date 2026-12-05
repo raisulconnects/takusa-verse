@@ -1,6 +1,7 @@
 import Post from "@/../models/Post";
 import User from "@/../models/User";
 import { getAuthUser, isValidId, jsonError } from "@/../lib/apiAuth";
+import withCommentCounts from "@/../lib/withCommentCounts";
 
 const MAX_LIMIT = 20;
 
@@ -42,7 +43,7 @@ export async function GET(req) {
       .lean();
 
     return Response.json({
-      posts: found.slice(0, limit),
+      posts: await withCommentCounts(found.slice(0, limit)),
       hasMore: found.length > limit,
     });
   } catch (err) {
