@@ -9,6 +9,7 @@ import CommentSection from "./CommentSection";
 import AdminName from "./AdminName";
 import ErrorNotice from "./ErrorNotice";
 import apiRequest from "../../../lib/apiRequest";
+import { POST_MAX } from "../../../lib/limits";
 import Link from "next/link";
 import Image from "next/image";
 import { useFeedProvider } from "../Providers/FeedProvider";
@@ -278,6 +279,7 @@ export default function Post({ post, onDeleted }) {
             onChange={(e) => setEditedText(e.target.value)}
             className="w-full p-4 border border-rose-300 dark:border-slate-700 rounded-2xl bg-rose-50/50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 shadow-inner transition-all duration-200 resize-none text-sm font-medium"
             rows={3}
+            maxLength={POST_MAX}
           />
         </div>
       ) : (

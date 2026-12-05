@@ -26,7 +26,12 @@ export default function Login() {
       });
 
       if (res.error) {
-        throw new Error("Invalid Credentials!");
+        const messages = {
+          TooManyAttempts: "Too many attempts. Please try again later.",
+          LoginUnavailable:
+            "Login is unavailable right now. Please try again later.",
+        };
+        throw new Error(messages[res.error] || "Invalid Credentials!");
       } else {
         setLoading(false);
         router.push("/public-feed");
