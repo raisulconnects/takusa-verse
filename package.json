@@ -12,18 +12,24 @@
     "@vercel/analytics": "^2.0.1",
     "bcrypt": "^6.0.0",
     "lucide-react": "^0.548.0",
-    "mongoose": "^8.19.1",
-    "next": "15.5.7",
-    "next-auth": "^4.24.11",
+    "mongoose": "^8.24.12",
+    "next": "15.5.29",
+    "next-auth": "^4.24.15",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "swr": "^2.3.6"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "eslint": "^9",
-    "eslint-config-next": "15.5.5",
-    "tailwindcss": "^4"
+    "eslint-config-next": "15.5.29",
+    "tailwindcss": "^4.3.5"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23",
+      "sharp": "^0.35.6"
+    }
   }
 }
