@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { getBaseUrl } from "../../../lib/getBaseUrl";
+import apiRequest from "../../../lib/apiRequest";
 import { User, Mail, Lock, Loader2, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function Register() {
@@ -23,21 +23,15 @@ export default function Register() {
     setErrorMessage("");
     if (password === confirmPassword) {
       try {
-        const res = await fetch(`${getBaseUrl()}/api/register`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
+        await apiRequest(
+          "/api/register",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ name, email, password }),
           },
-          body: JSON.stringify({
-            name: name,
-            email: email,
-            password: password,
-          }),
-        });
-        if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(errData.message || "Registration failed");
-        }
+          "Registration failed."
+        );
         setLoading(false);
         router.push("/login");
       } catch (e) {

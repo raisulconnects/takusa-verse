@@ -19,11 +19,18 @@ export async function PUT(req, { params }) {
       return jsonError("Invalid text", 400);
     }
 
-    const post = await Post.findById(id).select("user").lean();
+    const post = await Post.findById(id)
+      .select("user imageUrl videoUrl")
+      .lean();
     if (!post) return jsonError("Post not found", 404);
 
     // Only the author can edit, admins included
     if (String(post.user) !== auth.id) return jsonError("Forbidden", 403);
+
+    // Same rule as the model: updates skip its validator
+    if (!updatedText.trim() && !post.imageUrl && !post.videoUrl) {
+      return jsonError("Post must contain text, an image, or a video.", 400);
+    }
 
     await Post.findByIdAndUpdate(id, { post: updatedText });
 

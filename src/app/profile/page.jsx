@@ -3,6 +3,7 @@
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
 import timeAgo from "../../../lib/timeAgo";
+import apiRequest from "../../../lib/apiRequest";
 import { User, Mail, Shield, FileText, MessageSquare, Clock, AlertCircle } from "lucide-react";
 
 export default function Profile() {
@@ -23,7 +24,9 @@ export default function Profile() {
 
   const shouldFetch = !!session?.user?.id;
 
-  const fetcher = (url) => fetch(url).then((res) => res.json());
+  // Throws on failure, so SWR sets `error`
+  const fetcher = (url) =>
+    apiRequest(url, undefined, "Your posts couldn't be loaded.");
 
   const { data, isLoading, error } = useSWR(
     shouldFetch ? `/api/profilepost/${session.user.id}` : null,

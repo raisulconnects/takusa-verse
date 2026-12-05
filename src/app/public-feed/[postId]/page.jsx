@@ -5,6 +5,7 @@ import Post from "@/app/Components/Post";
 import CommentSection from "@/app/Components/CommentSection";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -48,6 +49,7 @@ function StatusCard({ icon: Icon, title, message, children }) {
 
 export default function ShowPosts({ params }) {
   const { postId } = React.use(params);
+  const router = useRouter();
   const [result, setResult] = useState({ status: "loading", post: null });
   const [attempt, setAttempt] = useState(0);
 
@@ -134,7 +136,11 @@ export default function ShowPosts({ params }) {
         <BackToFeed />
 
         {/* Post Card */}
-        <Post key={post._id} post={post} />
+        <Post
+          key={post._id}
+          post={post}
+          onDeleted={() => router.replace("/public-feed")}
+        />
 
         {/* Dedicated Comments Card */}
         <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
