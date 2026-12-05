@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { signOut } from "next-auth/react";
 import Post from "./Post";
 import { useFeedProvider } from "../Providers/FeedProvider";
 import { CheckCircle2, Sparkles } from "lucide-react";
@@ -29,6 +30,15 @@ export default function FeedClient() {
           cache: "no-store",
         }
       );
+      // The session is no longer valid (e.g. the account was deleted).
+      // Sign out, otherwise the middleware sends /login back to the feed.
+      if (res.status === 401) {
+        setHasMore(false);
+        signOut({ callbackUrl: "/login" });
+        return;
+      }
+      if (!res.ok) throw new Error("Failed to load feed");
+
       const data = await res.json();
 
       // If refresher triggered, start fresh
@@ -42,6 +52,7 @@ export default function FeedClient() {
       setSkip(currentSkip + limit);
     } catch (err) {
       console.error("Failed to fetch posts:", err);
+      setHasMore(false); // stop the observer from retrying forever
     } finally {
       setLoading(false);
     }

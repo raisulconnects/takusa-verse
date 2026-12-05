@@ -2,59 +2,62 @@ export const dynamic = "force-dynamic"; // ✅ disables Next.js caching for this
 export const revalidate = 0; // ✅ prevents ISR caching
 
 import { NextResponse } from "next/server";
-import connectDB from "../../../../lib/connectDB";
 import Comment from "../../../../models/Comment";
 import Post from "../../../../models/Post";
 import User from "../../../../models/User";
+import { getAuthUser, isValidId, jsonError } from "../../../../lib/apiAuth";
 
-export async function POST(req, params) {
-  const data = await req.json();
-
+export async function POST(req) {
   try {
-    await connectDB();
+    const auth = await getAuthUser();
+    if (!auth) return jsonError("Unauthorized", 401);
 
-    let newComment = await Comment.create({
-      userId: data.userId,
-      comment: data.comment,
-      postId: data.postId,
+    const { comment, postId } = (await req.json().catch(() => null)) || {};
+
+    if (!isValidId(postId) || typeof comment !== "string" || !comment.trim()) {
+      return jsonError("Invalid fields", 400);
+    }
+
+    if (!(await Post.exists({ _id: postId }))) {
+      return jsonError("Post not found", 404);
+    }
+
+    const newComment = await Comment.create({
+      userId: auth.id,
+      comment,
+      postId,
     });
 
-    console.log("--> /api/comments POST HIT -> Comment Created");
-
-    await Post.findByIdAndUpdate(data.postId, {
+    await Post.findByIdAndUpdate(postId, {
       $push: { comments: newComment },
     });
-
-    console.log("--> /api/comments POST HIT -> Post Array Was Updated");
 
     return NextResponse.json({
       message: "Comment and Post Updated!",
       comment: newComment,
     });
   } catch (e) {
-    console.log(e.message);
-    return NextResponse.json({ message: "Error Occured", error: e.message });
+    console.error(e.message);
+    return jsonError("Error Occured", 500);
   }
 }
 
-export async function GET(req, params) {
-  const { searchParams } = new URL(req.url);
-  const postId = searchParams.get("postId");
-
-  console.log("--> Comment GET API Being HIT!");
-
+export async function GET(req) {
   try {
-    await connectDB();
+    const auth = await getAuthUser();
+    if (!auth) return jsonError("Unauthorized", 401);
 
-    const allComments = await Comment.find({
-      postId,
-    })
-      .populate("userId", "name role")
+    const { searchParams } = new URL(req.url);
+    const postId = searchParams.get("postId");
+    if (!isValidId(postId)) return jsonError("Invalid post id", 400);
+
+    const allComments = await Comment.find({ postId })
+      .populate({ path: "userId", select: "name role", model: User })
       .sort({ createdAt: -1 });
 
     return NextResponse.json({ data: allComments });
   } catch (e) {
-    console.log(e.message);
-    return NextResponse.json({ message: "Something went wrong" });
+    console.error(e.message);
+    return jsonError("Something went wrong", 500);
   }
 }

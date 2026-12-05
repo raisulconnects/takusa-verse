@@ -1,19 +1,24 @@
 import { NextResponse } from "next/server";
-import connectDB from "../../../../../lib/connectDB";
 import Post from "../../../../../models/Post";
 import User from "../../../../../models/User";
+import { getAuthUser, isValidId, jsonError } from "../../../../../lib/apiAuth";
 
 export async function DELETE(req, { params }) {
-  const { id } = params;
-
   try {
-    await connectDB();
+    const auth = await getAuthUser();
+    if (!auth) return jsonError("Unauthorized", 401);
+
+    const { id } = await params;
+    if (!isValidId(id)) return jsonError("Invalid post id", 400);
+
+    const post = await Post.findById(id).select("user").lean();
+    if (!post) return jsonError("Post not found", 404);
+
+    if (auth.role !== "admin" && String(post.user) !== auth.id) {
+      return jsonError("Forbidden", 403);
+    }
 
     const deletedPost = await Post.findByIdAndDelete(id);
-
-    if (!deletedPost) {
-      return NextResponse.json({ message: "Post not found" }, { status: 404 });
-    }
 
     return NextResponse.json({
       message: "Post deleted successfully!",
@@ -21,58 +26,61 @@ export async function DELETE(req, { params }) {
     });
   } catch (e) {
     console.error("Error deleting post:", e.message);
-    return NextResponse.json(
-      { message: "Error occurred while deleting the post", error: e.message },
-      { status: 500 }
-    );
+    return jsonError("Error occurred while deleting the post", 500);
   }
 }
 
+// Toggles the logged-in user's like
 export async function PUT(req, { params }) {
   try {
-    const { id } = await params;
-    const { userId } = await req.json();
+    const auth = await getAuthUser();
+    if (!auth) return jsonError("Unauthorized", 401);
 
-    await connectDB(); // ensure persistent connection in lib
+    const { id } = await params;
+    if (!isValidId(id)) return jsonError("Invalid post id", 400);
 
     // Toggle like in one atomic operation
     const updatedPost =
       (await Post.findOneAndUpdate(
-        { _id: id, likes: { $in: [userId] } },
-        { $pull: { likes: userId } },
+        { _id: id, likes: { $in: [auth.id] } },
+        { $pull: { likes: auth.id } },
         { new: true }
       )) ||
       (await Post.findByIdAndUpdate(
         id,
-        { $addToSet: { likes: userId } },
+        { $addToSet: { likes: auth.id } },
         { new: true }
       ));
+
+    if (!updatedPost) return jsonError("Post not found", 404);
 
     return NextResponse.json({
       message: "Like toggled successfully",
       likesCount: updatedPost.likes.length,
     });
-  } catch (error) {
-    console.error("Error in like toggle:", error);
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (e) {
+    console.error("Error in like toggle:", e.message);
+    return jsonError("Failed to toggle like", 500);
   }
 }
 
 // This API is Used for Single Posts, When we click Show Post, that's when we call this endpoint!
 export async function GET(req, { params }) {
-  const { id } = await params;
-
   try {
-    await connectDB();
-    const post = await Post.findById({ _id: id }).populate("user").lean();
+    const auth = await getAuthUser();
+    if (!auth) return jsonError("Unauthorized", 401);
+
+    const { id } = await params;
+    if (!isValidId(id)) return jsonError("Invalid post id", 400);
+
+    const post = await Post.findById(id)
+      .populate({ path: "user", select: "name role", model: User })
+      .lean();
+    if (!post) return jsonError("Post not found", 404);
 
     return NextResponse.json({ OnePost: post });
   } catch (e) {
-    console.log("Error From Api/Posts/[id]: ", e.message);
-    return NextResponse.json({
-      OnePost: {},
-      message: "An Error Occured!",
-      Error: e.message,
-    });
+    console.error("Error From Api/Posts/[id]: ", e.message);
+    return jsonError("An Error Occured!", 500);
   }
 }

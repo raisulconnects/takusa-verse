@@ -130,8 +130,6 @@ export default function PostBox() {
         body: JSON.stringify({
           post,
           title: showTitle ? title : "",
-          user: session.user.id,
-          comments: [],
           imageUrl: uploadedUrl,
           videoUrl: uploadedVideoUrl,
         }),

@@ -37,15 +37,15 @@ export default function CommentSection({ postId }) {
 
     try {
       setPosting(true);
-      await fetch("/api/comments", {
+      const postRes = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: session.user.id,
           comment: inputComment,
           postId,
         }),
       });
+      if (!postRes.ok) throw new Error("Failed to post comment");
 
       // Refresh comments after posting
       const res = await fetch(`/api/comments?postId=${postId}`);
