@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { LogOut, Moon, Sun } from "lucide-react";
@@ -62,13 +63,6 @@ function ThemeToggle() {
   );
 }
 
-const initialsOf = (name: string) =>
-  name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase();
 
 export default function Navbar() {
   const { data: session, status } = useSession();
@@ -111,9 +105,9 @@ export default function Navbar() {
                 href="/profile"
                 title={userName}
                 aria-label={`Your profile, ${userName}`}
-                className="hidden size-9 place-items-center rounded-md bg-slate-200 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-300 focus-visible:outline-2 focus-visible:outline-safelight sm:grid dark:bg-tray dark:text-silver dark:hover:bg-slate-800"
+                className="hidden rounded-md transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:block"
               >
-                {initialsOf(userName)}
+                <Avatar name={userName} colorKey={(session?.user as { id?: string } | undefined)?.id} className="size-9 text-xs" />
               </Link>
               <button
                 type="button"
