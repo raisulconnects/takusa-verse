@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { LogoSymbol } from "@/components/site/logo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import apiRequest from "../../../lib/apiRequest";
 import { EMAIL_MAX, NAME_MAX, PASSWORD_MIN } from "../../../lib/limits";
-import { User, Mail, Lock, Loader2, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { User, Mail, Lock, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function Register() {
   const router = useRouter();
@@ -54,12 +55,10 @@ export default function Register() {
       <div className="w-full max-w-md bg-white/80 dark:bg-slate-900/90 backdrop-blur-xl p-8 sm:p-10 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-rose-950/5">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex p-3 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/20 mb-3">
-            <Sparkles className="w-6 h-6 fill-current" />
-          </div>
-          <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <LogoSymbol className="mx-auto mb-3 size-12" />
+          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Create Account
-          </h2>
+          </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
             Join the Takusa community today
           </p>

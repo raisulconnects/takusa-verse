@@ -36,6 +36,21 @@ export function LogoHorizontal(props: LogoProps) {
   return <Mark layout={HORIZONTAL} {...props} />;
 }
 
+/** The symbol alone, where the name is already shown. At least 40 px (§3). */
+export function LogoSymbol({ className, label }: LogoProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 256 256"
+      className={cn("block", className)}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <path className="fill-safelight dark:hidden" fillRule="evenodd" d={SYMBOL} />
+      <path className="hidden fill-[#d05e50] dark:inline" fillRule="evenodd" d={SYMBOL_ON_DARK} />
+    </svg>
+  );
+}
+
 /** Symbol above the words, for square spaces. At least 72 px wide (§3). */
 export function LogoStacked(props: LogoProps) {
   return <Mark layout={STACKED} {...props} />;

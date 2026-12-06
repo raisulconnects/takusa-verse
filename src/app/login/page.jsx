@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { LogoSymbol } from "@/components/site/logo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { Mail, Lock, Loader2, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
   const router = useRouter();
@@ -51,12 +52,10 @@ export default function Login() {
       <div className="w-full max-w-md bg-white/80 dark:bg-slate-900/90 backdrop-blur-xl p-8 sm:p-10 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl shadow-rose-950/5">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex p-3 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/20 mb-4">
-            <Sparkles className="w-6 h-6 fill-current" />
-          </div>
-          <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <LogoSymbol className="mx-auto mb-4 size-12" />
+          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Welcome Back
-          </h2>
+          </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
             Enter your credentials to access your account
           </p>
