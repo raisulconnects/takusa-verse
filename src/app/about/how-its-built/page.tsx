@@ -53,7 +53,7 @@ export default function HowItsBuilt() {
     <main className="mx-auto max-w-4xl px-6 pt-20 pb-24 sm:pt-28">
       <Link
         href="/about"
-        className="text-sm text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline dark:text-fog dark:hover:text-silver"
+        className="rounded-sm text-sm text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight dark:text-fog dark:hover:text-silver"
       >
         Back to About
       </Link>
@@ -70,7 +70,9 @@ export default function HowItsBuilt() {
       <div className="mt-12 bg-[#100c0a] px-4 py-3">
         <ul aria-label="Technology used" className="film-edge flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-amber-400/85">
           {STACK.map((item) => (
-            <li key={item}>▸ {item}</li>
+            <li key={item}>
+              <span aria-hidden>▸</span> {item}
+            </li>
           ))}
         </ul>
       </div>
