@@ -5,7 +5,8 @@ import { CLIPS } from "./clips";
 // Frame numbers carry on from the contact sheet's.
 const FRAMES = [
   { clip: CLIPS.rain, frame: "21", shape: "aspect-[4/5]", position: "50% 50%" },
-  { clip: CLIPS.waves, frame: "22", shape: "aspect-[4/5] md:aspect-video", position: "50% 50%" },
+  // The wide middle clip plays on its own whenever it is on screen
+  { clip: CLIPS.waves, frame: "22", shape: "aspect-[4/5] md:aspect-video", position: "50% 50%", autoplay: true },
   { clip: CLIPS.traffic, frame: "23", shape: "aspect-[4/5]", position: "62% 50%" },
 ];
 
@@ -29,7 +30,7 @@ export function ClipStrip() {
       <figure className="mt-14 bg-[#100c0a] px-3 py-2 sm:px-4">
         <div aria-hidden className={sprockets} />
         <ul className="my-2 grid gap-3 sm:gap-4 md:grid-cols-[1fr_2.1fr_1fr] md:items-end">
-          {FRAMES.map(({ clip, frame, shape, position }) => (
+          {FRAMES.map(({ clip, frame, shape, position, autoplay }) => (
             <li key={frame}>
               <HoverPlayCard
                 src={clip.src}
@@ -37,6 +38,7 @@ export function ClipStrip() {
                 label={clip.alt}
                 className={shape}
                 videoStyle={{ objectPosition: position }}
+                autoplayInView={autoplay}
               />
               <p aria-hidden className="film-edge mt-1.5 text-[11px] text-amber-400/70">
                 ▸ {frame}

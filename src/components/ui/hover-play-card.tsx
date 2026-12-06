@@ -20,6 +20,8 @@ type HoverPlayCardProps = {
   videoClassName?: string;
   videoStyle?: CSSProperties;
   loop?: boolean;
+  /** Play muted whenever the card is on screen, on every device, not just on hover */
+  autoplayInView?: boolean;
 };
 
 export default function HoverPlayCard({
@@ -30,6 +32,7 @@ export default function HoverPlayCard({
   videoClassName,
   videoStyle,
   loop = true,
+  autoplayInView = false,
 }: HoverPlayCardProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -50,19 +53,21 @@ export default function HoverPlayCard({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Touch screens have no hover: preview while the card is mostly on screen
+  // Touch screens have no hover, and some cards always play: preview while
+  // the card is mostly on screen
+  const watchView = isTouch || autoplayInView;
   useEffect(() => {
     const el = wrapRef.current;
-    if (!el || !isTouch) return;
+    if (!el || !watchView) return;
     const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
       threshold: 0.6,
     });
     io.observe(el);
     return () => io.disconnect();
-  }, [isTouch]);
+  }, [watchView]);
 
   // Muted preview on hover (or in view on touch); never with reduced motion
-  const wantsPreview = !reduce && (isTouch ? inView : isHovering);
+  const wantsPreview = !reduce && (watchView ? inView : isHovering);
   useEffect(() => {
     const video = videoRef.current;
     if (!video || userStarted) return;
@@ -113,7 +118,7 @@ export default function HoverPlayCard({
   };
 
   const withSound = userStarted && isPlaying;
-  const showButton = isHovering || isTouch || !isPlaying || userStarted;
+  const showButton = isHovering || watchView || !isPlaying || userStarted;
 
   return (
     <div
