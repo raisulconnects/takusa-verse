@@ -11,11 +11,23 @@
 //   node --env-file=.env.local scripts/migrate-photo-posts.mjs --apply
 // For another database, set MONGODB_URI and the CLOUDINARY_* values yourself
 // and leave out --env-file.
+//
+// Needs Node 22.12 or newer: it reuses lib/cloudinary.js and lib/exif.js,
+// which older versions can't load from a script.
 
 import { writeFileSync } from "node:fs";
 import mongoose from "mongoose";
-import { isCloudinaryConfigured, parseCloudinaryUrl } from "../lib/cloudinary.js";
-import parseExif from "../lib/exif.js";
+
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < 22 || (major === 22 && minor < 12)) {
+  console.error(`This script needs Node 22.12 or newer; this is Node ${process.versions.node}.`);
+  process.exit(1);
+}
+
+// Loaded only after the version check, so older Node gets the message above
+// instead of a syntax error
+const { isCloudinaryConfigured, parseCloudinaryUrl } = await import("../lib/cloudinary.js");
+const { default: parseExif } = await import("../lib/exif.js");
 
 const apply = process.argv.includes("--apply");
 const uri = process.env.MONGODB_URI;

@@ -213,15 +213,25 @@ export default function PostBox() {
       let done = photos.length - pending.length;
       setUploadProgress({ done, total: photos.length });
 
+      // After the first failure no new uploads start, but the ones already
+      // running are allowed to finish before the error is shown. Then nothing
+      // keeps updating the progress afterwards, and a retry reuses every
+      // photo that did upload instead of sending it again.
       const queue = [...pending];
+      let failure = null;
       const worker = async () => {
-        while (queue.length) {
+        while (queue.length && !failure) {
           const photo = queue.shift();
-          uploaded.current.set(photo.file, await uploadFile(photo.file, "image", signed));
-          setUploadProgress({ done: ++done, total: photos.length });
+          try {
+            uploaded.current.set(photo.file, await uploadFile(photo.file, "image", signed));
+            if (!failure) setUploadProgress({ done: ++done, total: photos.length });
+          } catch (e) {
+            failure ??= e;
+          }
         }
       };
       await Promise.all(Array.from({ length: PARALLEL_UPLOADS }, worker));
+      if (failure) throw failure;
     }
     return photos.map((p) => uploaded.current.get(p.file));
   };

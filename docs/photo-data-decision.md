@@ -95,7 +95,7 @@ HEIC and MOV files are saved with `.jpg` and `.mp4` URLs, so Cloudinary converts
 
 ## Existing posts
 
-- `scripts/migrate-photo-posts.mjs` copies `imageUrl` into `images[0]`, gets the photo's size, main colour and camera data from Cloudinary, and works out its `publicId` from the URL. It does a dry run unless given `--apply`, writes a backup first, and can be run again safely. It stops early if Cloudinary's hourly limit for these lookups (about 500) runs low.
+- `scripts/migrate-photo-posts.mjs` copies `imageUrl` into `images[0]`, gets the photo's size, main colour and camera data from Cloudinary, and works out its `publicId` from the URL. It does a dry run unless given `--apply`, writes a backup first, and can be run again safely. It stops early if Cloudinary's hourly limit for these lookups (about 500) runs low. It needs Node 22.12 or newer.
 - Posts with an image become `kind: "photo"`. Text-only posts become `kind: "story"`.
 - Until the migration has run, the code reads both formats through `lib/postImages.js`. Once every database is migrated, remove that fallback and the `imageUrl` field.
 - A photo the script can't convert (not on our Cloudinary, or the file is gone) is listed and left as it is. It still displays through the fallback.
