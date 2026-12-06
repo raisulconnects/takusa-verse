@@ -378,7 +378,7 @@ function PhotoViewer({ images, startAt, sourceOf, caption, credit, onClose }) {
   );
 }
 
-// The photos of one post: a print for one photo, a grid for several, and a
+// The photos of one post: one photo at its own shape, a grid for several, and a
 // full-screen viewer for all of them. className places the gallery; caption
 // and credit ("Name · 2 hours ago") go under the photo in the viewer.
 export default function PhotoGallery({ images, className = "", caption = "", credit = "" }) {
@@ -398,22 +398,18 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
     const h = image.height || 600;
     const ratio = w / h;
     // Its real width at most; tall photos narrower so they stop at 4:5; and
-    // never taller than three quarters of the screen. 1.5rem is the border.
-    const width = `min(100%, calc(${w}px + 1.5rem), calc(${(ratio / TALLEST) * 100}% + 1.5rem), calc(${ratio} * 75vh + 1.5rem))`;
+    // never taller than three quarters of the screen
+    const width = `min(100%, ${w}px, ${(ratio / TALLEST) * 100}%, calc(${ratio} * 75vh))`;
     gallery = (
-      <div className={`px-5 sm:px-0 ${className}`}>
-        {/* A print: the photo on a thin paper border */}
-        <figure
-          className="mx-auto rounded-md bg-[#fbf9f5] p-2 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_28px_-16px_rgb(0_0_0/0.35)] ring-1 ring-black/5 sm:p-3 dark:bg-[#d4cabb] dark:ring-0"
-          style={{ width }}
-        >
+      <div className={className}>
+        <figure className="mx-auto" style={{ width }}>
           <button
             ref={(el) => {
               tiles.current[0] = el;
             }}
             type="button"
             onClick={() => setOpenAt(0)}
-            className={`block w-full cursor-zoom-in overflow-hidden rounded-sm ${focusRing}`}
+            className={`block w-full cursor-zoom-in overflow-hidden sm:rounded-md ${focusRing}`}
             style={{ backgroundColor: image.color }}
             aria-label="Open photo"
           >

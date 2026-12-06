@@ -8,6 +8,8 @@ const nextConfig = {
     ];
   },
   images: {
+    // 75 is the default; 85 keeps a single photo in the feed crisp
+    qualities: [75, 85],
     remotePatterns: [
       {
         protocol: "https",
