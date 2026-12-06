@@ -180,6 +180,9 @@ export function FeedPost({
     </div>
   );
 
+  // "Name · 2 hours ago", under a photo in the full-screen viewer
+  const credit = `${post.user?.name || "Someone"} · ${timeAgo(post.createdAt)}`;
+
   // Title and text under photos or a clip, like a caption under a print
   const caption =
     isEditing ? (
@@ -203,7 +206,7 @@ export function FeedPost({
     const camera = exifLine(images[0]?.exif);
     body = (
       <>
-        <PhotoGallery images={images} />
+        <PhotoGallery images={images} caption={post.title || savedText} credit={credit} />
         {(count > 1 || camera) && (
           <p className="film-edge mt-2 px-5 text-xs text-amber-600 sm:px-0 dark:text-amber-400/80">
             {count > 1 && <span>▸ {count} photos</span>}
@@ -220,7 +223,9 @@ export function FeedPost({
     body = (
       <>
         {/* Older posts can have photos as well as the clip; show both */}
-        {images.length > 0 && <PhotoGallery images={images} className="mb-1" />}
+        {images.length > 0 && (
+          <PhotoGallery images={images} className="mb-1" caption={post.title || savedText} credit={credit} />
+        )}
         <figure className={cn(filmBase, "px-3 py-2 sm:rounded-md")}>
           <div aria-hidden className={sprockets} />
           {full ? (
