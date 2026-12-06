@@ -135,8 +135,7 @@ export function ContactSheet() {
 
         {/* The story that goes with the sheet. Clearly an example, not a member's post */}
         <article aria-labelledby="sheet-story-title" className="border-l-2 border-safelight/70 pl-5">
-          <p className="text-xs text-slate-500 dark:text-fog">Example post</p>
-          <h3 id="sheet-story-title" className="mt-1 text-xl font-semibold text-slate-900 dark:text-silver">
+          <h3 id="sheet-story-title" className="text-xl font-semibold text-slate-900 dark:text-silver">
             The long way to the river
           </h3>
           <div className="mt-4 space-y-4 text-[0.95rem] leading-relaxed text-slate-700 dark:text-slate-300">

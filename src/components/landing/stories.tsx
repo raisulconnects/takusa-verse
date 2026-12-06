@@ -22,10 +22,9 @@ export function Stories() {
         aria-labelledby="story-example-title"
         className="mt-14 bg-[#fbf9f5] px-6 py-10 text-umber dark:bg-baryta shadow-[0_0_0_1px_rgb(0_0_0/0.06)] sm:px-12 sm:py-14"
       >
-        <p className="text-xs text-slate-500">Example story</p>
         <h3
           id="story-example-title"
-          className="display mt-2 max-w-3xl text-4xl text-umber sm:text-5xl"
+          className="display max-w-3xl text-4xl text-umber sm:text-5xl"
         >
           Why I still carry the old rangefinder
         </h3>
