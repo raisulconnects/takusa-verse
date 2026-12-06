@@ -5,7 +5,8 @@ import { FeedFilters, FEED_FILTERS, type FeedKind } from "@/components/feed/feed
 import { FeedList } from "@/components/feed/feed-list";
 import { cleanTagParam } from "@/../lib/feedFilter";
 
-export const metadata: Metadata = { title: "Explore · Takusa Verse" };
+// Behind a login, so not for search results
+export const metadata: Metadata = { title: "Explore", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ kind?: string | string[]; tag?: string | string[] }>;

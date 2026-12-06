@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Credits } from "@/components/site/credits";
 
 export const metadata: Metadata = {
-  title: "About Takusa Verse",
+  title: "About",
   description:
     "A place to share a moment the way you remember it: the photos, a clip, and the story behind it. Made by Raisul Tanna.",
+  alternates: { canonical: "/about" },
 };
 
 const linkClass =
