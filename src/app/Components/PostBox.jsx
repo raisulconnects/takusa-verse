@@ -2,19 +2,8 @@
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import {
-  Loader2,
-  X,
-  Image as ImageIcon,
-  Video,
-  Type,
-  Send,
-  Sparkles,
-  Hash,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, Loader2, PenLine, X } from "lucide-react";
 import { useFeedProvider } from "../Providers/FeedProvider";
 import apiRequest from "../../../lib/apiRequest";
 import parseExif from "../../../lib/exif";
@@ -29,6 +18,7 @@ import {
   cleanTags,
 } from "../../../lib/limits";
 import ErrorNotice from "./ErrorNotice";
+import { cn } from "@/lib/utils";
 
 const MB = 1024 * 1024;
 const PARALLEL_UPLOADS = 3;
@@ -88,19 +78,72 @@ async function uploadFile(file, kind, signed) {
 
 let nextPhotoId = 0;
 
-// start: what to do as the composer opens ("story" shows the title, "write"
-// goes to the text; for "photos" and "clip" the share bar opens the file
-// picker itself, inside the click). It happens each time startKey changes.
+// The three kinds of post. A post holds photos or a clip, never both; a
+// story is text with an optional title.
+const MODES = [
+  { mode: "photos", label: "Photos", icon: ImageIcon },
+  { mode: "clip", label: "Clip", icon: Film },
+  { mode: "story", label: "Story", icon: PenLine },
+];
+const labelOf = (mode) => MODES.find((m) => m.mode === mode).label;
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight";
+const field =
+  "w-full border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-500 focus:border-safelight focus:outline-none dark:border-white/15 dark:bg-umber dark:text-silver dark:placeholder:text-fog";
+
+// Photos · Clip · Story. Picking one chooses what the post is.
+function ModePill({ value, onPick, compact = false }) {
+  return (
+    <div
+      role="group"
+      aria-label="What are you sharing?"
+      className="inline-flex shrink-0 rounded-full border border-slate-300 p-0.5 dark:border-white/15"
+    >
+      {MODES.map(({ mode, label, icon: Icon }) => {
+        const on = value === mode;
+        return (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick(mode)}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+              focusRing,
+              on
+                ? "bg-safelight text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver"
+            )}
+          >
+            <Icon aria-hidden className="size-4" />
+            <span className={compact ? "sr-only sm:not-sr-only" : undefined}>{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// The composer at the top of Explore. Closed it is one row; it opens in
+// place when someone starts writing or picks Photos, Clip or Story.
 // onPosted runs after a successful post.
-export default function PostBox({ start = "write", startKey = 0, onPosted, className }) {
+/** @param {{ onPosted?: () => void }} props */
+export default function PostBox({ onPosted }) {
+  const { data: session } = useSession();
+  const { triggerRefreseh } = useFeedProvider();
+  const nextRouter = useRouter();
+
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState("story");
+  // A question waiting for an answer: { message, confirm, action, onYes }
+  const [pending, setPending] = useState(null);
+
   const [post, setPost] = useState("");
   const [title, setTitle] = useState("");
-  const [showTitle, setShowTitle] = useState(false);
   const [tagText, setTagText] = useState("");
-  const [showTags, setShowTags] = useState(false);
-  const { data: session } = useSession();
   const [loading, setLoading] = useState(false);
-  const { triggerRefreseh } = useFeedProvider();
+  const [errorMessage, setErrorMessage] = useState("");
 
   // { id, file, preview } in display order; the first one is the cover
   const [photos, setPhotos] = useState([]);
@@ -111,16 +154,18 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
   // Files already uploaded in a failed attempt, so a retry skips them
   const uploaded = useRef(new Map());
 
-  const [errorMessage, setErrorMessage] = useState("");
-
-  const nextRouter = useRouter();
+  const boxRef = useRef(null);
   const textRef = useRef(null);
+  const photoInput = useRef(null);
+  const videoInput = useRef(null);
+  const photoInputId = useId();
+  const videoInputId = useId();
+  // Bumped to move focus to the text once the composer has rendered open
+  const [focusText, setFocusText] = useState(0);
 
   useEffect(() => {
-    if (!startKey || start === "photos" || start === "clip") return;
-    if (start === "story") setShowTitle(true);
-    textRef.current?.focus();
-  }, [start, startKey]);
+    if (focusText) textRef.current?.focus();
+  }, [focusText]);
 
   // Free the preview URLs when the composer goes away
   const previewsRef = useRef([]);
@@ -130,8 +175,10 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
     []
   );
 
-  const hasContent = post.trim() || photos.length > 0 || videoFile;
   const uploading = uploadProgress !== null;
+  const hasDraft = !!(post.trim() || title.trim() || tagText.trim() || photos.length || videoFile);
+  const canPost =
+    mode === "photos" ? photos.length > 0 : mode === "clip" ? !!videoFile : !!post.trim();
 
   const clearVideo = () => {
     if (videoPreview) URL.revokeObjectURL(videoPreview);
@@ -142,6 +189,82 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
   const clearPhotos = () => {
     photos.forEach((p) => URL.revokeObjectURL(p.preview));
     setPhotos([]);
+  };
+
+  const reset = () => {
+    setPost("");
+    setTitle("");
+    setTagText("");
+    clearPhotos();
+    clearVideo();
+    uploaded.current.clear();
+    setErrorMessage("");
+    setPending(null);
+    setMode("story");
+    setOpen(false);
+  };
+
+  // The file pickers open inside the click itself: Safari ignores one opened later
+  const openPicker = (m) => {
+    if (m === "photos") photoInput.current?.click();
+    if (m === "clip") videoInput.current?.click();
+  };
+
+  const switchTo = (next) => {
+    if (mode === "photos" && next !== "photos") clearPhotos();
+    if (mode === "clip" && next !== "clip") clearVideo();
+    setMode(next);
+    setPending(null);
+    setErrorMessage("");
+    if (next === "story") setFocusText((n) => n + 1);
+    else openPicker(next);
+  };
+
+  const pick = (next) => {
+    setOpen(true);
+    if (next === mode) {
+      if (next === "story") setFocusText((n) => n + 1);
+      else openPicker(next);
+      return;
+    }
+    // Ask before dropping files the person already chose
+    const losing =
+      mode === "photos" && photos.length
+        ? photos.length === 1
+          ? "your photo"
+          : `your ${photos.length} photos`
+        : mode === "clip" && videoFile
+          ? "your clip"
+          : null;
+    if (losing) {
+      setPending({
+        message: `Switching to ${labelOf(next)} removes ${losing}.`,
+        yes: `Switch to ${labelOf(next)}`,
+        no: mode === "photos" ? "Keep the photos" : "Keep the clip",
+        onYes: () => switchTo(next),
+      });
+      return;
+    }
+    switchTo(next);
+  };
+
+  const cancel = () => {
+    if (!hasDraft) return reset();
+    setPending({
+      message: "Throw away this draft?",
+      yes: "Throw it away",
+      no: "Keep writing",
+      onYes: reset,
+    });
+  };
+
+  // Tapping away from an empty composer closes it. Not when the window
+  // itself lost focus, which is what a file picker opening looks like.
+  const onBlur = () => {
+    setTimeout(() => {
+      if (!document.hasFocus() || boxRef.current?.contains(document.activeElement)) return;
+      if (!hasDraft && !loading) setOpen(false);
+    }, 0);
   };
 
   const handlePhotosChange = (e) => {
@@ -173,10 +296,7 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
     }));
 
     setErrorMessage(problems.join(" "));
-    if (added.length) {
-      setPhotos((prev) => [...prev, ...added]);
-      clearVideo(); // a post has photos or a video, not both
-    }
+    if (added.length) setPhotos((prev) => [...prev, ...added]);
   };
 
   const handleVideoChange = (e) => {
@@ -188,15 +308,13 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
       return setErrorMessage("Please choose a video file.");
     }
     if (file.size > VIDEO_BYTES_MAX) {
-      return setErrorMessage(`The video is too large. The limit is ${VIDEO_BYTES_MAX / MB} MB.`);
+      return setErrorMessage(`The clip is too large. The limit is ${VIDEO_BYTES_MAX / MB} MB.`);
     }
 
     setErrorMessage("");
     clearVideo();
-    clearPhotos(); // a post has photos or a video, not both
     setVideoFile(file);
     setVideoPreview(URL.createObjectURL(file));
-    clearPhotos();
   };
 
   const removePhoto = (id) => {
@@ -219,17 +337,17 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
 
   // Uploads any photos not uploaded yet, a few at a time, in display order
   const uploadPhotos = async () => {
-    const pending = photos.filter((p) => !uploaded.current.has(p.file));
-    if (pending.length) {
+    const pendingPhotos = photos.filter((p) => !uploaded.current.has(p.file));
+    if (pendingPhotos.length) {
       const signed = await getSignature("image");
-      let done = photos.length - pending.length;
+      let done = photos.length - pendingPhotos.length;
       setUploadProgress({ done, total: photos.length });
 
       // After the first failure no new uploads start, but the ones already
       // running are allowed to finish before the error is shown. Then nothing
       // keeps updating the progress afterwards, and a retry reuses every
       // photo that did upload instead of sending it again.
-      const queue = [...pending];
+      const queue = [...pendingPhotos];
       let failure = null;
       const worker = async () => {
         while (queue.length && !failure) {
@@ -258,9 +376,9 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
   };
 
   const handlePost = async () => {
-    if (!hasContent) return;
+    if (!canPost || loading) return;
 
-    const tags = cleanTags(showTags ? splitTags(tagText) : []);
+    const tags = cleanTags(splitTags(tagText));
     if (!tags) {
       return setErrorMessage(`Use at most ${TAGS_MAX} tags of up to ${TAG_MAX} characters each.`);
     }
@@ -268,9 +386,10 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
     try {
       setLoading(true);
       setErrorMessage("");
+      setPending(null);
 
-      const images = photos.length ? await uploadPhotos() : [];
-      const video = videoFile ? await uploadVideo() : null;
+      const images = mode === "photos" ? await uploadPhotos() : [];
+      const video = mode === "clip" ? await uploadVideo() : null;
       setUploadProgress(null);
 
       await apiRequest(
@@ -278,24 +397,12 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            post,
-            title: showTitle ? title : "",
-            images,
-            video,
-            tags,
-          }),
+          body: JSON.stringify({ post, title: title.trim(), images, video, tags }),
         },
         "Your post couldn't be published."
       );
 
-      setPost("");
-      setTitle("");
-      setTagText("");
-      clearPhotos();
-      clearVideo();
-      uploaded.current.clear();
-
+      reset();
       nextRouter.refresh();
       triggerRefreseh();
       onPosted?.();
@@ -308,257 +415,286 @@ export default function PostBox({ start = "write", startKey = 0, onPosted, class
     }
   };
 
-  const userName = session?.user?.name || "User";
-  const userInitials = userName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase();
-
-  const toolButton =
-    "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 transition-all cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-rose-500 border border-transparent hover:border-rose-200 dark:hover:border-slate-700";
-  const toggleButton = (on) =>
-    `flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-      on
-        ? "bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
-        : "text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800"
-    }`;
-  const smallIconButton =
-    "p-1 bg-slate-900/85 text-white rounded-full hover:bg-rose-600 transition-colors shadow-md cursor-pointer disabled:opacity-30 disabled:hover:bg-slate-900/85 disabled:cursor-default";
+  const first = session?.user?.name?.split(" ")[0];
+  const prompt = first ? `Share a moment, ${first}` : "Share a moment";
+  const smallButton = cn(
+    "grid size-7 place-items-center bg-black/70 text-white hover:bg-safelight disabled:opacity-30 disabled:hover:bg-black/70",
+    focusRing
+  );
 
   return (
-    <div className={className ?? "bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-md shadow-slate-900/5 max-w-2xl mx-auto my-6 transition-all"}>
-      {/* User Header */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center text-white text-sm font-extrabold shadow-sm shadow-rose-500/20">
-          {userInitials}
-        </div>
-        <div>
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{userName}</h3>
-          <p className="text-xs font-semibold text-rose-500 dark:text-rose-400 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 fill-current" />
-            Photos, a clip, or the story behind it
-          </p>
-        </div>
-      </div>
+    <div
+      ref={boxRef}
+      onBlur={onBlur}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open && !hasDraft && !loading) setOpen(false);
+      }}
+      className="border border-slate-300 bg-white dark:border-white/12 dark:bg-tray"
+    >
+      {/* Always here, so a pill press can open them inside the click */}
+      <input
+        ref={photoInput}
+        id={photoInputId}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handlePhotosChange}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        disabled={loading || photos.length >= IMAGES_MAX}
+      />
+      <input
+        ref={videoInput}
+        id={videoInputId}
+        type="file"
+        accept="video/*"
+        onChange={handleVideoChange}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        disabled={loading}
+      />
 
-      {/* OPTIONAL TITLE */}
-      {showTitle && (
-        <div className="mb-3 relative animate-fade-in">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Give it a title"
-            aria-label="Post title"
-            className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all text-base"
-            maxLength={TITLE_MAX}
-          />
-          <span className="absolute right-3 top-2.5 text-[10px] font-medium text-slate-400 dark:text-slate-500">
-            {title.length}/{TITLE_MAX}
-          </span>
+      {!open ? (
+        <div className="flex items-center gap-2 py-1.5 pr-2 pl-1">
+          <button
+            type="button"
+            onClick={() => pick("story")}
+            className={cn(
+              "min-w-0 flex-1 px-3 py-2 text-left text-slate-500 hover:text-slate-900 dark:text-fog dark:hover:text-silver",
+              focusRing
+            )}
+          >
+            <span className="block truncate">{prompt}</span>
+          </button>
+          <ModePill value={null} onPick={pick} compact />
         </div>
-      )}
+      ) : (
+        <section aria-label="Share a moment" className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ModePill value={mode} onPick={pick} />
+            <p className="film-edge text-xs text-slate-500 dark:text-fog">
+              {mode === "photos" && `${photos.length}/${IMAGES_MAX} photos`}
+              {mode === "clip" && `One clip, up to ${VIDEO_BYTES_MAX / MB} MB`}
+              {mode === "story" && "Text, with a title if you like"}
+            </p>
+          </div>
 
-      {/* MAIN TEXT */}
-      <div className="relative">
-        <textarea
-          ref={textRef}
-          value={post}
-          onChange={(e) => setPost(e.target.value)}
-          placeholder={photos.length || videoFile ? "What happened here?" : "What happened? Tell it your way."}
-          aria-label="Post text"
-          className="w-full p-4 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 resize-none transition-all text-sm sm:text-base font-medium min-h-[110px]"
-          rows={3}
-          maxLength={POST_MAX}
-        />
-        <span className="absolute right-3 bottom-3 text-[10px] font-medium text-slate-400 dark:text-slate-500">
-          {post.length}/{POST_MAX}
-        </span>
-      </div>
-
-      {/* OPTIONAL TAGS */}
-      {showTags && (
-        <div className="mt-3 animate-fade-in">
-          <input
-            type="text"
-            value={tagText}
-            onChange={(e) => setTagText(e.target.value)}
-            placeholder="street, film, night"
-            aria-label="Tags, separated by commas or spaces"
-            className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
-          />
-          <p className="mt-1 px-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Up to {TAGS_MAX} tags, separated by commas or spaces.
-          </p>
-        </div>
-      )}
-
-      {/* PHOTO PREVIEWS */}
-      {photos.length > 0 && (
-        <div className="mt-3">
-          <ul className="grid grid-cols-3 sm:grid-cols-5 gap-2" aria-label="Selected photos">
-            {photos.map((photo, index) => (
-              <li key={photo.id} className="relative group aspect-square">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
-                <img
-                  src={photo.preview}
-                  alt={`Photo ${index + 1}: ${photo.file.name}`}
-                  className="w-full h-full object-cover rounded-xl border border-slate-200 dark:border-slate-700"
-                />
-                {index === 0 && photos.length > 1 && (
-                  <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/60 text-white text-[10px] font-bold">
-                    Cover
-                  </span>
-                )}
+          {pending && (
+            <div
+              role="alert"
+              className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-safelight bg-slate-100 px-4 py-3 text-sm dark:bg-white/[0.05]"
+            >
+              <span className="text-slate-800 dark:text-silver">{pending.message}</span>
+              <span className="ml-auto flex gap-3">
                 <button
                   type="button"
-                  onClick={() => removePhoto(photo.id)}
-                  className={`absolute -top-1.5 -right-1.5 ${smallIconButton}`}
-                  aria-label={`Remove photo ${index + 1}`}
-                  disabled={loading}
+                  onClick={pending.onYes}
+                  className={cn("font-semibold text-safelight underline underline-offset-4", focusRing)}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  {pending.yes}
                 </button>
-                {photos.length > 1 && (
-                  <div className="absolute bottom-1 right-1 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  onClick={() => setPending(null)}
+                  className={cn("text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver", focusRing)}
+                >
+                  {pending.no}
+                </button>
+              </span>
+            </div>
+          )}
+
+          {/* PHOTOS */}
+          {mode === "photos" && (
+            <div className="mt-4">
+              {photos.length === 0 ? (
+                <label
+                  htmlFor={photoInputId}
+                  className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-slate-400 px-4 py-10 text-center text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+                >
+                  <ImageIcon aria-hidden className="size-6" />
+                  <span>Choose up to {IMAGES_MAX} photos</span>
+                  <span className="text-xs">The first one is the cover. Camera details are read from the files.</span>
+                </label>
+              ) : (
+                <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-5" aria-label="Chosen photos">
+                  {photos.map((photo, index) => (
+                    <li key={photo.id} className="group relative aspect-square bg-slate-200 dark:bg-umber">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+                      <img
+                        src={photo.preview}
+                        alt={`Photo ${index + 1}: ${photo.file.name}`}
+                        className="h-full w-full object-cover"
+                      />
+                      {index === 0 && photos.length > 1 && (
+                        <span className="film-edge absolute bottom-1 left-1 bg-black/70 px-1.5 py-0.5 text-[11px] text-white">
+                          cover
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(photo.id)}
+                        className={cn(smallButton, "absolute top-1 right-1")}
+                        aria-label={`Remove photo ${index + 1}`}
+                        disabled={loading}
+                      >
+                        <X aria-hidden className="size-4" />
+                      </button>
+                      {photos.length > 1 && (
+                        <div className="absolute right-1 bottom-1 flex gap-1 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                          <button
+                            type="button"
+                            onClick={() => movePhoto(index, -1)}
+                            className={smallButton}
+                            aria-label={`Move photo ${index + 1} earlier`}
+                            disabled={index === 0 || loading}
+                          >
+                            <ChevronLeft aria-hidden className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => movePhoto(index, 1)}
+                            className={smallButton}
+                            aria-label={`Move photo ${index + 1} later`}
+                            disabled={index === photos.length - 1 || loading}
+                          >
+                            <ChevronRight aria-hidden className="size-4" />
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                  {photos.length < IMAGES_MAX && (
+                    <li className="aspect-square">
+                      <label
+                        htmlFor={photoInputId}
+                        className="flex h-full cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-slate-400 text-sm text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+                      >
+                        <ImageIcon aria-hidden className="size-5" />
+                        Add more
+                      </label>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* CLIP */}
+          {mode === "clip" && (
+            <div className="mt-4">
+              {!videoPreview ? (
+                <label
+                  htmlFor={videoInputId}
+                  className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-slate-400 px-4 py-10 text-center text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+                >
+                  <Film aria-hidden className="size-6" />
+                  <span>Choose a clip</span>
+                  <span className="text-xs">One video, up to {VIDEO_BYTES_MAX / MB} MB.</span>
+                </label>
+              ) : (
+                <div className="flex flex-wrap items-end gap-3">
+                  <video src={videoPreview} controls muted className="aspect-video w-full max-w-sm bg-black object-contain" />
+                  <div className="flex gap-4 text-sm">
+                    <label
+                      htmlFor={videoInputId}
+                      className="cursor-pointer text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-fog dark:hover:text-silver"
+                    >
+                      Change clip
+                    </label>
                     <button
                       type="button"
-                      onClick={() => movePhoto(index, -1)}
-                      className={smallIconButton}
-                      aria-label={`Move photo ${index + 1} earlier`}
-                      disabled={index === 0 || loading}
+                      onClick={clearVideo}
+                      disabled={loading}
+                      className={cn("text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-fog dark:hover:text-silver", focusRing)}
                     >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => movePhoto(index, 1)}
-                      className={smallIconButton}
-                      aria-label={`Move photo ${index + 1} later`}
-                      disabled={index === photos.length - 1 || loading}
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      Remove
                     </button>
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1.5 px-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            {photos.length}/{IMAGES_MAX} photos{photos.length > 1 && " · the first one is the cover"}
-          </p>
-        </div>
-      )}
-
-      {/* VIDEO PREVIEW */}
-      {videoPreview && (
-        <div className="relative mt-3 inline-block group">
-          <video
-            src={videoPreview}
-            className="w-52 h-36 object-contain rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm bg-black"
-            controls
-            muted
-          />
-          <button
-            type="button"
-            onClick={clearVideo}
-            className="absolute -top-2 -right-2 p-1.5 bg-slate-900/90 text-white rounded-full hover:bg-rose-600 transition-colors shadow-md cursor-pointer"
-            title="Remove Video"
-            aria-label="Remove video"
-            disabled={loading}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      <ErrorNotice message={errorMessage} className="mt-3" />
-
-      {/* ACTIONS TOOLBAR */}
-      <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Add Photos */}
-          <div className="relative">
-            <input
-              id="imageUpload"
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handlePhotosChange}
-              className="sr-only peer"
-              disabled={loading || photos.length >= IMAGES_MAX}
-            />
-            <label htmlFor="imageUpload" className={toolButton}>
-              <ImageIcon className="w-4 h-4 text-rose-500" />
-              <span>{photos.length ? "Add More" : "Add Photos"}</span>
-            </label>
-          </div>
-
-          {/* Add Video */}
-          <div className="relative">
-            <input
-              id="videoUpload"
-              type="file"
-              accept="video/*"
-              onChange={handleVideoChange}
-              className="sr-only peer"
-              disabled={loading}
-            />
-            <label htmlFor="videoUpload" className={toolButton}>
-              <Video className="w-4 h-4 text-rose-500" />
-              <span>{videoFile ? "Change Video" : "Add Video"}</span>
-            </label>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowTitle((prev) => !prev)}
-            className={toggleButton(showTitle)}
-          >
-            <Type className="w-4 h-4" />
-            <span>{showTitle ? "Remove Title" : "Add Title"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowTags((prev) => !prev)}
-            className={toggleButton(showTags)}
-          >
-            <Hash className="w-4 h-4" />
-            <span>{showTags ? "Remove Tags" : "Add Tags"}</span>
-          </button>
-        </div>
-
-        {/* Post Button */}
-        <button
-          className="bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white px-5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-md shadow-rose-500/20 hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
-          disabled={!hasContent || loading}
-          onClick={handlePost}
-        >
-          {uploading ? (
-            <>
-              <span>
-                {uploadProgress.total > 1
-                  ? `Uploading ${uploadProgress.done}/${uploadProgress.total}`
-                  : "Uploading..."}
-              </span>
-              <Loader2 className="w-4 h-4 animate-spin" />
-            </>
-          ) : loading ? (
-            <>
-              <span>Posting...</span>
-              <Loader2 className="w-4 h-4 animate-spin" />
-            </>
-          ) : (
-            <>
-              <span>Post</span>
-              <Send className="w-3.5 h-3.5" />
-            </>
+                </div>
+              )}
+            </div>
           )}
-        </button>
-      </div>
+
+          {/* TITLE, TEXT, TAGS */}
+          <div className="mt-4 space-y-3">
+            <div className="relative">
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={mode === "story" ? "Give it a title" : "Title (optional)"}
+                aria-label="Title"
+                maxLength={TITLE_MAX}
+                className={cn(field, "pr-16", mode === "story" && "text-lg font-semibold")}
+              />
+              {title.length > 0 && (
+                <span className="film-edge absolute top-1/2 right-3 -translate-y-1/2 text-xs text-slate-500 dark:text-fog">
+                  {title.length}/{TITLE_MAX}
+                </span>
+              )}
+            </div>
+            <div className="relative">
+              <textarea
+                ref={textRef}
+                value={post}
+                onChange={(e) => setPost(e.target.value)}
+                placeholder={mode === "story" ? "What happened? Tell it your way." : "What happened here?"}
+                aria-label={mode === "story" ? "Your story" : "Caption"}
+                rows={mode === "story" ? 6 : 3}
+                maxLength={POST_MAX}
+                className={cn(field, "block resize-y pb-7 leading-relaxed")}
+              />
+              <span className="film-edge pointer-events-none absolute right-3 bottom-2 text-xs text-slate-500 dark:text-fog">
+                {post.length}/{POST_MAX}
+              </span>
+            </div>
+            <div>
+              <input
+                type="text"
+                value={tagText}
+                onChange={(e) => setTagText(e.target.value)}
+                placeholder="Tags: street, film, night"
+                aria-label="Tags, separated by commas or spaces"
+                className={cn(field, "text-sm")}
+              />
+            </div>
+          </div>
+
+          <ErrorNotice message={errorMessage} className="mt-3" />
+
+          <div className="mt-4 flex items-center justify-end gap-4">
+            <button
+              type="button"
+              onClick={cancel}
+              disabled={loading}
+              className={cn("px-2 py-2 text-sm text-slate-600 hover:text-slate-900 disabled:opacity-50 dark:text-fog dark:hover:text-silver", focusRing)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handlePost}
+              disabled={!canPost || loading}
+              className={cn(
+                "flex items-center gap-2 rounded-md bg-safelight px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-600 disabled:opacity-50 disabled:hover:bg-safelight",
+                focusRing
+              )}
+            >
+              {uploading
+                ? uploadProgress.total > 1
+                  ? `Uploading ${uploadProgress.done}/${uploadProgress.total}`
+                  : "Uploading…"
+                : loading
+                  ? "Posting…"
+                  : "Post"}
+              {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
