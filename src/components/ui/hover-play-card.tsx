@@ -6,7 +6,7 @@
 // shadcn Button, autoplay-in-view on touch screens, no autoplay at all with
 // reduced motion, and the Darkroom look.
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -34,16 +34,22 @@ export default function HoverPlayCard({
   loop = true,
   autoplayInView = false,
 }: HoverPlayCardProps) {
+  const id = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
   const [isHovering, setIsHovering] = useState(false);
-  const [inView, setInView] = useState(false);
+  const [inView, setInView] = useState(false); // mostly on screen
+  const [visible, setVisible] = useState(false); // any part on screen
   const [isTouch, setIsTouch] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  // True once the person pressed play: from then on the clip has sound and
-  // hover or scrolling no longer starts or stops it
+  // True while the person is playing the clip with sound. Hover and scrolling
+  // don't start or stop the preview then.
   const [userStarted, setUserStarted] = useState(false);
+  const userStartedRef = useRef(false);
+  userStartedRef.current = userStarted;
+  // True after the person paused it: no preview until they move away
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(hover: none)");
@@ -53,32 +59,61 @@ export default function HoverPlayCard({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Touch screens have no hover, and some cards always play: preview while
-  // the card is mostly on screen
-  const watchView = isTouch || autoplayInView;
   useEffect(() => {
     const el = wrapRef.current;
-    if (!el || !watchView) return;
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
-      threshold: 0.6,
-    });
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.intersectionRatio >= 0.6);
+        setVisible(entry.isIntersecting);
+      },
+      { threshold: [0, 0.6] },
+    );
     io.observe(el);
     return () => io.disconnect();
-  }, [watchView]);
+  }, []);
 
-  // Muted preview on hover (or in view on touch); never with reduced motion
-  const wantsPreview = !reduce && (watchView ? inView : isHovering);
+  // Touch screens have no hover, and some cards always play: they preview
+  // while mostly on screen. Never with reduced motion.
+  const watchView = isTouch || autoplayInView;
+  const wantsPreview = !reduce && visible && (watchView ? inView : isHovering);
   useEffect(() => {
     const video = videoRef.current;
     if (!video || userStarted) return;
-    if (wantsPreview) {
-      video.muted = true;
-      // Autoplay of muted video is allowed; if it still fails, the poster stays
-      video.play().catch(() => {});
-    } else {
+    if (!wantsPreview) {
+      setHeld(false);
       video.pause();
+      return;
     }
-  }, [wantsPreview, userStarted]);
+    // A press may have landed since this render; never mute over it
+    if (held || userStartedRef.current) return;
+    video.muted = true;
+    // Autoplay of muted video is allowed; if it still fails, the poster stays
+    video.play().catch(() => {});
+  }, [wantsPreview, userStarted, held]);
+
+  // A clip playing with sound stops once it leaves the screen
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && userStarted && !visible) {
+      video.pause();
+      video.muted = true;
+      setUserStarted(false);
+    }
+  }, [visible, userStarted]);
+
+  // Only one clip plays with sound at a time
+  useEffect(() => {
+    const onOtherSound = (e: Event) => {
+      const video = videoRef.current;
+      if ((e as CustomEvent<string>).detail === id || !video || !userStartedRef.current) return;
+      video.pause();
+      video.muted = true;
+      setUserStarted(false);
+    };
+    window.addEventListener("hover-play-card:sound", onOtherSound);
+    return () => window.removeEventListener("hover-play-card:sound", onOtherSound);
+  }, [id]);
 
   // Keep the button in step with the video itself
   useEffect(() => {
@@ -105,15 +140,24 @@ export default function HoverPlayCard({
     if (!video) return;
     // Playing muted as a preview counts as not started: a press turns sound on
     if (!userStarted || video.paused) {
+      userStartedRef.current = true;
       setUserStarted(true);
+      setHeld(false);
+      window.dispatchEvent(new CustomEvent("hover-play-card:sound", { detail: id }));
       video.muted = false;
       try {
         await video.play();
       } catch {
-        setIsPlaying(false);
+        // Sound refused: go back to the muted preview
+        video.muted = true;
+        userStartedRef.current = false;
+        setUserStarted(false);
       }
     } else {
       video.pause();
+      userStartedRef.current = false;
+      setUserStarted(false);
+      setHeld(true);
     }
   };
 

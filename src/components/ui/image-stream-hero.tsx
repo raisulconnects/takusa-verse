@@ -146,7 +146,9 @@ export function ImageStreamHero({
       // Pausing rather than disabling keeps the corridor whole: every card is
       // already dropped mid-flight by its negative delay, so it freezes as a
       // finished still instead of collapsing onto the axis.
-      `@media(prefers-reduced-motion:reduce){.${card}{animation-play-state:paused}}`,
+      // !important because each card sets the animation shorthand inline,
+      // which would otherwise reset the play state to running (Takusa fix).
+      `@media(prefers-reduced-motion:reduce){.${card}{animation-play-state:paused!important}}`,
     [right, left, card, p],
   );
 

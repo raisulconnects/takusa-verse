@@ -29,7 +29,8 @@ function FrameRef({
       onMouseLeave={() => onActive(null)}
       onFocus={() => onActive(frame)}
       onBlur={() => onActive(null)}
-      onClick={() => onActive(on ? null : frame)}
+      // A tap fires mouseenter first, so a click must only light up, never toggle
+      onClick={() => onActive(frame)}
       aria-label={`Frame ${frame}: ${children}`}
       className={cn(
         "film-edge ml-1 rounded-sm px-1 py-px align-baseline text-[0.8em] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-safelight",
@@ -81,7 +82,8 @@ export function ContactSheet() {
                           key={frame}
                           className="relative"
                           onMouseEnter={() => setActive(frame)}
-                          onMouseLeave={() => setActive(null)}
+                          // Only clear what this frame lit, not a highlight from the story
+                          onMouseLeave={() => setActive((a) => (a === frame ? null : a))}
                         >
                           <div
                             className={cn(

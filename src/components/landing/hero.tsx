@@ -8,7 +8,7 @@ export function Hero({ loggedIn }: { loggedIn: boolean }) {
   return (
     <ImageStreamHero
       images={images}
-      cards={10}
+      cards={images.length}
       speed={34}
       axis={52}
       className="h-[calc(100svh-4rem)] min-h-[560px] w-full bg-umber"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export function GreaseCircle({
   delay?: number;
 }) {
   const reduce = useReducedMotion();
+  const filterId = `grease-rough-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
   return (
     <svg
@@ -33,14 +35,14 @@ export function GreaseCircle({
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
         // A little uneven, like wax on paper
-        style={{ filter: "url(#grease-rough)" }}
+        style={{ filter: `url(#${filterId})` }}
         initial={reduce ? false : { pathLength: 0, opacity: 0.6 }}
         whileInView={{ pathLength: 1, opacity: 1 }}
         viewport={{ once: true, amount: 0.6 }}
         transition={{ duration: 0.9, delay, ease: [0.3, 0.7, 0.3, 1] }}
       />
       <defs>
-        <filter id="grease-rough">
+        <filter id={filterId}>
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" />
           <feDisplacementMap in="SourceGraphic" scale="1.4" />
         </filter>

@@ -38,11 +38,11 @@ export const PHOTOS = {
   forest: { id: 1043, author: "Christian Joudrey", alt: "Granite cliffs above a forest and a still river" },
 } satisfies Record<string, StandInPhoto>;
 
-// Order matters: neighbours in the corridor should contrast in tone
+// Order matters: neighbours in the corridor should contrast in tone.
+// Exactly as many as the hero has cards per rail, so every one is shown
 export const HERO_PHOTOS: StandInPhoto[] = [
   PHOTOS.bridge, PHOTOS.lioness, PHOTOS.storm, PHOTOS.neon, PHOTOS.hiker,
   PHOTOS.jellyfish, PHOTOS.alley, PHOTOS.sunset, PHOTOS.hooded, PHOTOS.skyline,
-  PHOTOS.dog, PHOTOS.waterfall,
 ];
 
 // One "roll" from a city walk, shown as a contact sheet
