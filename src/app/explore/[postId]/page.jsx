@@ -103,9 +103,9 @@ export default function ShowPosts({ params }) {
     return (
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 sm:px-6 sm:pt-10" aria-busy="true">
         <div role="status" aria-label="Loading the post" className="motion-safe:animate-pulse">
-          <div className="mb-8 h-4 w-32 bg-slate-200 dark:bg-tray" />
-          <div className="mb-4 h-4 w-40 bg-slate-200 dark:bg-tray" />
-          <div className="-mx-5 aspect-[3/2] bg-slate-200 sm:mx-0 dark:bg-tray" />
+          <div className="mb-8 h-4 w-32 rounded-sm bg-slate-200 dark:bg-tray" />
+          <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-tray" />
+          <div className="-mx-5 aspect-[3/2] bg-slate-200 sm:mx-0 sm:rounded-md dark:bg-tray" />
         </div>
       </main>
     );

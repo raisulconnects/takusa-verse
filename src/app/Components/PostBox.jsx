@@ -90,15 +90,15 @@ const labelOf = (mode) => MODES.find((m) => m.mode === mode).label;
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight";
 const field =
-  "w-full border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-500 focus:border-safelight focus:outline-none dark:border-white/15 dark:bg-umber dark:text-silver dark:placeholder:text-fog";
+  "w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-500 focus:border-safelight focus:outline-none dark:border-white/20 dark:bg-umber dark:text-silver dark:placeholder:text-fog";
 
 // Photos · Clip · Story. Picking one chooses what the post is.
-function ModePill({ value, onPick, compact = false }) {
+function ModePill({ value, onPick }) {
   return (
     <div
       role="group"
       aria-label="What are you sharing?"
-      className="inline-flex shrink-0 rounded-full border border-slate-300 p-0.5 dark:border-white/15"
+      className="inline-flex shrink-0 rounded-full border border-slate-300 p-0.5 dark:border-white/20"
     >
       {MODES.map(({ mode, label, icon: Icon }) => {
         const on = value === mode;
@@ -117,7 +117,7 @@ function ModePill({ value, onPick, compact = false }) {
             )}
           >
             <Icon aria-hidden className="size-4" />
-            <span className={compact ? "sr-only sm:not-sr-only" : undefined}>{label}</span>
+            <span>{label}</span>
           </button>
         );
       })}
@@ -125,8 +125,8 @@ function ModePill({ value, onPick, compact = false }) {
   );
 }
 
-// The composer at the top of Explore. Closed it is one row; it opens in
-// place when someone starts writing or picks Photos, Clip or Story.
+// The composer at the top of Explore, always open. The pill chooses what
+// the post is; files are chosen from the drop area, never opened for you.
 // onPosted runs after a successful post.
 /** @param {{ onPosted?: () => void }} props */
 export default function PostBox({ onPosted }) {
@@ -134,7 +134,6 @@ export default function PostBox({ onPosted }) {
   const { triggerRefreseh } = useFeedProvider();
   const nextRouter = useRouter();
 
-  const [open, setOpen] = useState(false);
   const [mode, setMode] = useState("story");
   // A question waiting for an answer: { message, confirm, action, onYes }
   const [pending, setPending] = useState(null);
@@ -154,18 +153,8 @@ export default function PostBox({ onPosted }) {
   // Files already uploaded in a failed attempt, so a retry skips them
   const uploaded = useRef(new Map());
 
-  const boxRef = useRef(null);
-  const textRef = useRef(null);
-  const photoInput = useRef(null);
-  const videoInput = useRef(null);
   const photoInputId = useId();
   const videoInputId = useId();
-  // Bumped to move focus to the text once the composer has rendered open
-  const [focusText, setFocusText] = useState(0);
-
-  useEffect(() => {
-    if (focusText) textRef.current?.focus();
-  }, [focusText]);
 
   // Free the preview URLs when the composer goes away
   const previewsRef = useRef([]);
@@ -201,13 +190,6 @@ export default function PostBox({ onPosted }) {
     setErrorMessage("");
     setPending(null);
     setMode("story");
-    setOpen(false);
-  };
-
-  // The file pickers open inside the click itself: Safari ignores one opened later
-  const openPicker = (m) => {
-    if (m === "photos") photoInput.current?.click();
-    if (m === "clip") videoInput.current?.click();
   };
 
   const switchTo = (next) => {
@@ -216,17 +198,10 @@ export default function PostBox({ onPosted }) {
     setMode(next);
     setPending(null);
     setErrorMessage("");
-    if (next === "story") setFocusText((n) => n + 1);
-    else openPicker(next);
   };
 
   const pick = (next) => {
-    setOpen(true);
-    if (next === mode) {
-      if (next === "story") setFocusText((n) => n + 1);
-      else openPicker(next);
-      return;
-    }
+    if (next === mode) return;
     // Ask before dropping files the person already chose
     const losing =
       mode === "photos" && photos.length
@@ -256,15 +231,6 @@ export default function PostBox({ onPosted }) {
       no: "Keep writing",
       onYes: reset,
     });
-  };
-
-  // Tapping away from an empty composer closes it. Not when the window
-  // itself lost focus, which is what a file picker opening looks like.
-  const onBlur = () => {
-    setTimeout(() => {
-      if (!document.hasFocus() || boxRef.current?.contains(document.activeElement)) return;
-      if (!hasDraft && !loading) setOpen(false);
-    }, 0);
   };
 
   const handlePhotosChange = (e) => {
@@ -416,285 +382,253 @@ export default function PostBox({ onPosted }) {
   };
 
   const first = session?.user?.name?.split(" ")[0];
-  const prompt = first ? `Share a moment, ${first}` : "Share a moment";
   const smallButton = cn(
-    "grid size-7 place-items-center bg-black/70 text-white hover:bg-safelight disabled:opacity-30 disabled:hover:bg-black/70",
+    "grid size-7 place-items-center rounded-md bg-black/70 text-white hover:bg-safelight disabled:opacity-30 disabled:hover:bg-black/70",
     focusRing
   );
 
   return (
-    <div
-      ref={boxRef}
-      onBlur={onBlur}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open && !hasDraft && !loading) setOpen(false);
-      }}
-      className="border border-slate-300 bg-white dark:border-white/12 dark:bg-tray"
+    <section
+      aria-label="Share a moment"
+      className="rounded-md border border-slate-300 bg-white p-4 sm:p-5 dark:border-white/20 dark:bg-tray"
     >
-      {/* Always here, so a pill press can open them inside the click */}
       <input
-        ref={photoInput}
         id={photoInputId}
         type="file"
         accept="image/*"
         multiple
         onChange={handlePhotosChange}
         className="sr-only"
-        tabIndex={-1}
-        aria-hidden
         disabled={loading || photos.length >= IMAGES_MAX}
       />
       <input
-        ref={videoInput}
         id={videoInputId}
         type="file"
         accept="video/*"
         onChange={handleVideoChange}
         className="sr-only"
-        tabIndex={-1}
-        aria-hidden
         disabled={loading}
       />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ModePill value={mode} onPick={pick} />
+        <p className="film-edge text-xs text-slate-500 dark:text-fog">
+          {mode === "photos" && `${photos.length}/${IMAGES_MAX} photos`}
+          {mode === "clip" && `One clip, up to ${VIDEO_BYTES_MAX / MB} MB`}
+          {mode === "story" && (first ? `Share a moment, ${first}` : "Share a moment")}
+        </p>
+      </div>
 
-      {!open ? (
-        <div className="flex items-center gap-2 py-1.5 pr-2 pl-1">
-          <button
-            type="button"
-            onClick={() => pick("story")}
-            className={cn(
-              "min-w-0 flex-1 px-3 py-2 text-left text-slate-500 hover:text-slate-900 dark:text-fog dark:hover:text-silver",
-              focusRing
-            )}
-          >
-            <span className="block truncate">{prompt}</span>
-          </button>
-          <ModePill value={null} onPick={pick} compact />
-        </div>
-      ) : (
-        <section aria-label="Share a moment" className="p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ModePill value={mode} onPick={pick} />
-            <p className="film-edge text-xs text-slate-500 dark:text-fog">
-              {mode === "photos" && `${photos.length}/${IMAGES_MAX} photos`}
-              {mode === "clip" && `One clip, up to ${VIDEO_BYTES_MAX / MB} MB`}
-              {mode === "story" && "Text, with a title if you like"}
-            </p>
-          </div>
-
-          {pending && (
-            <div
-              role="alert"
-              className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-safelight bg-slate-100 px-4 py-3 text-sm dark:bg-white/[0.05]"
+      {pending && (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border-l-2 border-safelight bg-slate-100 px-4 py-3 text-sm dark:bg-white/[0.05]"
+        >
+          <span className="text-slate-800 dark:text-silver">{pending.message}</span>
+          <span className="ml-auto flex gap-3">
+            <button
+              type="button"
+              onClick={pending.onYes}
+              className={cn("font-semibold text-safelight underline underline-offset-4", focusRing)}
             >
-              <span className="text-slate-800 dark:text-silver">{pending.message}</span>
-              <span className="ml-auto flex gap-3">
-                <button
-                  type="button"
-                  onClick={pending.onYes}
-                  className={cn("font-semibold text-safelight underline underline-offset-4", focusRing)}
-                >
-                  {pending.yes}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPending(null)}
-                  className={cn("text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver", focusRing)}
-                >
-                  {pending.no}
-                </button>
-              </span>
-            </div>
-          )}
+              {pending.yes}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPending(null)}
+              className={cn("text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver", focusRing)}
+            >
+              {pending.no}
+            </button>
+          </span>
+        </div>
+      )}
 
-          {/* PHOTOS */}
-          {mode === "photos" && (
-            <div className="mt-4">
-              {photos.length === 0 ? (
-                <label
-                  htmlFor={photoInputId}
-                  className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-slate-400 px-4 py-10 text-center text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
-                >
-                  <ImageIcon aria-hidden className="size-6" />
-                  <span>Choose up to {IMAGES_MAX} photos</span>
-                  <span className="text-xs">The first one is the cover. Camera details are read from the files.</span>
-                </label>
-              ) : (
-                <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-5" aria-label="Chosen photos">
-                  {photos.map((photo, index) => (
-                    <li key={photo.id} className="group relative aspect-square bg-slate-200 dark:bg-umber">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
-                      <img
-                        src={photo.preview}
-                        alt={`Photo ${index + 1}: ${photo.file.name}`}
-                        className="h-full w-full object-cover"
-                      />
-                      {index === 0 && photos.length > 1 && (
-                        <span className="film-edge absolute bottom-1 left-1 bg-black/70 px-1.5 py-0.5 text-[11px] text-white">
-                          cover
-                        </span>
-                      )}
+      {/* PHOTOS */}
+      {mode === "photos" && (
+        <div className="mt-4">
+          {photos.length === 0 ? (
+            <label
+              htmlFor={photoInputId}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-slate-400 px-4 py-10 text-center text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+            >
+              <ImageIcon aria-hidden className="size-6" />
+              <span>Choose up to {IMAGES_MAX} photos</span>
+              <span className="text-xs">The first one is the cover. Camera details are read from the files.</span>
+            </label>
+          ) : (
+            <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-5" aria-label="Chosen photos">
+              {photos.map((photo, index) => (
+                <li key={photo.id} className="group relative aspect-square overflow-hidden rounded-md bg-slate-200 dark:bg-umber">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+                  <img
+                    src={photo.preview}
+                    alt={`Photo ${index + 1}: ${photo.file.name}`}
+                    className="h-full w-full object-cover"
+                  />
+                  {index === 0 && photos.length > 1 && (
+                    <span className="film-edge absolute bottom-1 left-1 bg-black/70 px-1.5 py-0.5 text-[11px] text-white">
+                      cover
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(photo.id)}
+                    className={cn(smallButton, "absolute top-1 right-1")}
+                    aria-label={`Remove photo ${index + 1}`}
+                    disabled={loading}
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                  {photos.length > 1 && (
+                    <div className="absolute right-1 bottom-1 flex gap-1 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                       <button
                         type="button"
-                        onClick={() => removePhoto(photo.id)}
-                        className={cn(smallButton, "absolute top-1 right-1")}
-                        aria-label={`Remove photo ${index + 1}`}
-                        disabled={loading}
+                        onClick={() => movePhoto(index, -1)}
+                        className={smallButton}
+                        aria-label={`Move photo ${index + 1} earlier`}
+                        disabled={index === 0 || loading}
                       >
-                        <X aria-hidden className="size-4" />
+                        <ChevronLeft aria-hidden className="size-4" />
                       </button>
-                      {photos.length > 1 && (
-                        <div className="absolute right-1 bottom-1 flex gap-1 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => movePhoto(index, -1)}
-                            className={smallButton}
-                            aria-label={`Move photo ${index + 1} earlier`}
-                            disabled={index === 0 || loading}
-                          >
-                            <ChevronLeft aria-hidden className="size-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => movePhoto(index, 1)}
-                            className={smallButton}
-                            aria-label={`Move photo ${index + 1} later`}
-                            disabled={index === photos.length - 1 || loading}
-                          >
-                            <ChevronRight aria-hidden className="size-4" />
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                  {photos.length < IMAGES_MAX && (
-                    <li className="aspect-square">
-                      <label
-                        htmlFor={photoInputId}
-                        className="flex h-full cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-slate-400 text-sm text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+                      <button
+                        type="button"
+                        onClick={() => movePhoto(index, 1)}
+                        className={smallButton}
+                        aria-label={`Move photo ${index + 1} later`}
+                        disabled={index === photos.length - 1 || loading}
                       >
-                        <ImageIcon aria-hidden className="size-5" />
-                        Add more
-                      </label>
-                    </li>
+                        <ChevronRight aria-hidden className="size-4" />
+                      </button>
+                    </div>
                   )}
-                </ul>
+                </li>
+              ))}
+              {photos.length < IMAGES_MAX && (
+                <li className="aspect-square">
+                  <label
+                    htmlFor={photoInputId}
+                    className="flex h-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-400 text-sm text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+                  >
+                    <ImageIcon aria-hidden className="size-5" />
+                    Add more
+                  </label>
+                </li>
               )}
-            </div>
+            </ul>
           )}
+        </div>
+      )}
 
-          {/* CLIP */}
-          {mode === "clip" && (
-            <div className="mt-4">
-              {!videoPreview ? (
+      {/* CLIP */}
+      {mode === "clip" && (
+        <div className="mt-4">
+          {!videoPreview ? (
+            <label
+              htmlFor={videoInputId}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-slate-400 px-4 py-10 text-center text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+            >
+              <Film aria-hidden className="size-6" />
+              <span>Choose a clip</span>
+              <span className="text-xs">One video, up to {VIDEO_BYTES_MAX / MB} MB.</span>
+            </label>
+          ) : (
+            <div className="flex flex-wrap items-end gap-3">
+              <video src={videoPreview} controls muted className="aspect-video w-full max-w-sm rounded-md bg-black object-contain" />
+              <div className="flex gap-4 text-sm">
                 <label
                   htmlFor={videoInputId}
-                  className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-slate-400 px-4 py-10 text-center text-slate-600 hover:border-safelight hover:text-slate-900 dark:border-white/20 dark:text-fog dark:hover:text-silver"
+                  className="cursor-pointer text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-fog dark:hover:text-silver"
                 >
-                  <Film aria-hidden className="size-6" />
-                  <span>Choose a clip</span>
-                  <span className="text-xs">One video, up to {VIDEO_BYTES_MAX / MB} MB.</span>
+                  Change clip
                 </label>
-              ) : (
-                <div className="flex flex-wrap items-end gap-3">
-                  <video src={videoPreview} controls muted className="aspect-video w-full max-w-sm bg-black object-contain" />
-                  <div className="flex gap-4 text-sm">
-                    <label
-                      htmlFor={videoInputId}
-                      className="cursor-pointer text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-fog dark:hover:text-silver"
-                    >
-                      Change clip
-                    </label>
-                    <button
-                      type="button"
-                      onClick={clearVideo}
-                      disabled={loading}
-                      className={cn("text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-fog dark:hover:text-silver", focusRing)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              )}
+                <button
+                  type="button"
+                  onClick={clearVideo}
+                  disabled={loading}
+                  className={cn("text-slate-600 underline underline-offset-4 hover:text-slate-900 dark:text-fog dark:hover:text-silver", focusRing)}
+                >
+                  Remove
+                </button>
+              </div>
             </div>
           )}
-
-          {/* TITLE, TEXT, TAGS */}
-          <div className="mt-4 space-y-3">
-            <div className="relative">
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={mode === "story" ? "Give it a title" : "Title (optional)"}
-                aria-label="Title"
-                maxLength={TITLE_MAX}
-                className={cn(field, "pr-16", mode === "story" && "text-lg font-semibold")}
-              />
-              {title.length > 0 && (
-                <span className="film-edge absolute top-1/2 right-3 -translate-y-1/2 text-xs text-slate-500 dark:text-fog">
-                  {title.length}/{TITLE_MAX}
-                </span>
-              )}
-            </div>
-            <div className="relative">
-              <textarea
-                ref={textRef}
-                value={post}
-                onChange={(e) => setPost(e.target.value)}
-                placeholder={mode === "story" ? "What happened? Tell it your way." : "What happened here?"}
-                aria-label={mode === "story" ? "Your story" : "Caption"}
-                rows={mode === "story" ? 6 : 3}
-                maxLength={POST_MAX}
-                className={cn(field, "block resize-y pb-7 leading-relaxed")}
-              />
-              <span className="film-edge pointer-events-none absolute right-3 bottom-2 text-xs text-slate-500 dark:text-fog">
-                {post.length}/{POST_MAX}
-              </span>
-            </div>
-            <div>
-              <input
-                type="text"
-                value={tagText}
-                onChange={(e) => setTagText(e.target.value)}
-                placeholder="Tags: street, film, night"
-                aria-label="Tags, separated by commas or spaces"
-                className={cn(field, "text-sm")}
-              />
-            </div>
-          </div>
-
-          <ErrorNotice message={errorMessage} className="mt-3" />
-
-          <div className="mt-4 flex items-center justify-end gap-4">
-            <button
-              type="button"
-              onClick={cancel}
-              disabled={loading}
-              className={cn("px-2 py-2 text-sm text-slate-600 hover:text-slate-900 disabled:opacity-50 dark:text-fog dark:hover:text-silver", focusRing)}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handlePost}
-              disabled={!canPost || loading}
-              className={cn(
-                "flex items-center gap-2 rounded-md bg-safelight px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-600 disabled:opacity-50 disabled:hover:bg-safelight",
-                focusRing
-              )}
-            >
-              {uploading
-                ? uploadProgress.total > 1
-                  ? `Uploading ${uploadProgress.done}/${uploadProgress.total}`
-                  : "Uploading…"
-                : loading
-                  ? "Posting…"
-                  : "Post"}
-              {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
-            </button>
-          </div>
-        </section>
+        </div>
       )}
-    </div>
+
+      {/* TITLE, TEXT, TAGS */}
+      <div className="mt-4 space-y-3">
+        <div className="relative">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={mode === "story" ? "Give it a title" : "Title (optional)"}
+            aria-label="Title"
+            maxLength={TITLE_MAX}
+            className={cn(field, "pr-16", mode === "story" && "text-lg font-semibold")}
+          />
+          {title.length > 0 && (
+            <span className="film-edge absolute top-1/2 right-3 -translate-y-1/2 text-xs text-slate-500 dark:text-fog">
+              {title.length}/{TITLE_MAX}
+            </span>
+          )}
+        </div>
+        <div className="relative">
+          <textarea
+                      value={post}
+            onChange={(e) => setPost(e.target.value)}
+            placeholder={mode === "story" ? "What happened? Tell it your way." : "What happened here?"}
+            aria-label={mode === "story" ? "Your story" : "Caption"}
+            rows={mode === "story" ? 4 : 3}
+            maxLength={POST_MAX}
+            className={cn(field, "block resize-y pb-7 leading-relaxed")}
+          />
+          <span className="film-edge pointer-events-none absolute right-3 bottom-2 text-xs text-slate-500 dark:text-fog">
+            {post.length}/{POST_MAX}
+          </span>
+        </div>
+        <div>
+          <input
+            type="text"
+            value={tagText}
+            onChange={(e) => setTagText(e.target.value)}
+            placeholder="Tags: street, film, night"
+            aria-label="Tags, separated by commas or spaces"
+            className={cn(field, "text-sm")}
+          />
+        </div>
+      </div>
+
+      <ErrorNotice message={errorMessage} className="mt-3" />
+
+      <div className="mt-4 flex items-center justify-end gap-4">
+        <button
+          type="button"
+          onClick={cancel}
+          disabled={loading}
+          className={cn("px-2 py-2 text-sm text-slate-600 hover:text-slate-900 disabled:opacity-50 dark:text-fog dark:hover:text-silver", focusRing)}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handlePost}
+          disabled={!canPost || loading}
+          className={cn(
+            "flex items-center gap-2 rounded-md bg-safelight px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-600 disabled:opacity-50 disabled:hover:bg-safelight",
+            focusRing
+          )}
+        >
+          {uploading
+            ? uploadProgress.total > 1
+              ? `Uploading ${uploadProgress.done}/${uploadProgress.total}`
+              : "Uploading…"
+            : loading
+              ? "Posting…"
+              : "Post"}
+          {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
+        </button>
+      </div>
+    </section>
   );
 }

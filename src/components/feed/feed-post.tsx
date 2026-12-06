@@ -25,7 +25,7 @@ const STORY_LINES = 5;
 
 // Paper, the same as the stories on the home page
 const paper =
-  "bg-[#fbf9f5] text-umber shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:bg-[#d4cabb] dark:shadow-none";
+  "rounded-md bg-[#fbf9f5] text-umber shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:bg-[#d4cabb] dark:shadow-none";
 
 const quietButton =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight";
@@ -221,7 +221,7 @@ export function FeedPost({
       <>
         {/* Older posts can have photos as well as the clip; show both */}
         {images.length > 0 && <PhotoGallery images={images} className="mb-1" />}
-        <figure className={cn(filmBase, "px-3 py-2")}>
+        <figure className={cn(filmBase, "px-3 py-2 sm:rounded-md")}>
           <div aria-hidden className={sprockets} />
           {full ? (
             // The post's own page: the full player, to scrub, change volume or go fullscreen
@@ -232,7 +232,7 @@ export function FeedPost({
               playsInline
               preload="metadata"
               aria-label={label}
-              className="my-2 aspect-video w-full bg-black object-contain"
+              className="my-2 aspect-video w-full rounded-sm bg-black object-contain"
             />
           ) : (
             <HoverPlayCard
@@ -293,13 +293,13 @@ export function FeedPost({
       </>
     );
     body = full ? (
-      <div className={cn(paper, "px-6 py-8 sm:px-10 sm:py-10")}>{page}</div>
+      <div className={cn(paper, "rounded-none px-6 py-8 sm:rounded-md sm:px-10 sm:py-10")}>{page}</div>
     ) : (
       <Link
         href={href}
         className={cn(
           paper,
-          "block px-6 py-8 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
+          "block rounded-none px-6 py-8 sm:rounded-md transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
         )}
       >
         {page}
@@ -460,7 +460,7 @@ function PostMenu({
           id={menuId}
           role="menu"
           aria-label="Post options"
-          className="absolute top-full right-0 z-20 mt-1 w-52 border border-slate-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-tray"
+          className="absolute top-full right-0 z-20 mt-1 w-52 overflow-hidden rounded-md border border-slate-200 bg-white py-1 shadow-lg dark:border-white/15 dark:bg-tray"
         >
           {confirming ? (
             <>

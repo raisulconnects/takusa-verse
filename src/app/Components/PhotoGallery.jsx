@@ -113,7 +113,7 @@ export default function PhotoGallery({ images, className = "" }) {
   // single photo, `absolute inset-0` for grid tiles. Putting both on one
   // element lets `relative` win and squashes the tile to zero height.
   const tileButton =
-    "block w-full overflow-hidden bg-slate-200 dark:bg-tray cursor-zoom-in group/image focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-safelight";
+    "block w-full overflow-hidden sm:rounded-md bg-slate-200 dark:bg-tray cursor-zoom-in group/image focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-safelight";
 
   return (
     <>
@@ -144,7 +144,7 @@ export default function PhotoGallery({ images, className = "" }) {
         </button>
       ) : (
         <ul
-          className={`grid gap-1 ${LAYOUTS[shown.length].grid} ${className}`}
+          className={`grid gap-1 overflow-hidden sm:rounded-md ${LAYOUTS[shown.length].grid} ${className}`}
           aria-label={`${total} photos`}
         >
           {shown.map((image, i) => (

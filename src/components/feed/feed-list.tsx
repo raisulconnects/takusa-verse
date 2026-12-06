@@ -118,8 +118,8 @@ export function FeedList({ kind, tag }: { kind: FeedKind; tag: string | null }) 
             {/* Blank frames waiting to be developed */}
             {[0, 1].map((i) => (
               <div key={i} className="motion-safe:animate-pulse">
-                <div className="mb-4 h-4 w-40 bg-slate-200 dark:bg-tray" />
-                <div className="-mx-5 aspect-[3/2] bg-slate-200 sm:mx-0 dark:bg-tray" />
+                <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-tray" />
+                <div className="-mx-5 aspect-[3/2] bg-slate-200 sm:mx-0 sm:rounded-md dark:bg-tray" />
               </div>
             ))}
           </div>
