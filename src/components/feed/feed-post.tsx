@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Heart, MessageCircle, MoreHorizontal } from "lucide-react";
-import HoverPlayCard from "@/components/ui/hover-play-card";
+import dynamic from "next/dynamic";
 import PhotoGallery from "@/app/Components/PhotoGallery";
 import ErrorNotice from "@/app/Components/ErrorNotice";
 import { useFeedProvider } from "@/app/Providers/FeedProvider";
@@ -16,6 +16,13 @@ import { Avatar } from "@/components/ui/avatar";
 import getPostImages from "@/../lib/postImages";
 import { POST_MAX } from "@/../lib/limits";
 import { exifLine, kindOf, videoPoster, type FeedPostData, type PostImage } from "./post-kind";
+
+// The clip player (Video.js) is only downloaded once a clip is on the page.
+// Until then, a black frame the same size holds its place.
+const ClipPlayer = dynamic(() => import("./clip-player"), {
+  ssr: false,
+  loading: () => <div className="aspect-video w-full bg-black" />,
+});
 
 type SessionUser = { id?: string; role?: string };
 
@@ -227,27 +234,8 @@ export function FeedPost({
           <PhotoGallery images={images} className="mb-1" caption={post.title || savedText} credit={credit} />
         )}
         <div className="overflow-hidden rounded-md bg-black">
-          {full ? (
-            // The post's own page: the full player, to scrub, change volume or go fullscreen
-            <video
-              src={src}
-              poster={videoPoster(src)}
-              controls
-              playsInline
-              preload="metadata"
-              aria-label={label}
-              className="block aspect-video w-full bg-black object-contain"
-            />
-          ) : (
-            <HoverPlayCard
-              src={src}
-              poster={videoPoster(src)}
-              label={label}
-              className="aspect-video"
-              videoClassName="object-contain"
-              autoplayInView
-            />
-          )}
+          {/* The post's own page gets every control; the feed a slim bar */}
+          <ClipPlayer src={src} poster={videoPoster(src)} label={label} variant={full ? "full" : "feed"} />
         </div>
         {caption}
       </>

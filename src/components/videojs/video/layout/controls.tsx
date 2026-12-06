@@ -4,7 +4,6 @@ import type { ComponentProps } from 'react';
 import { AirPlayButton } from '@/components/videojs/ui/airplay-button';
 import { ButtonTooltip } from '@/components/videojs/ui/button-tooltip';
 import { CaptionsButton } from '@/components/videojs/ui/captions-button';
-import { CastButton } from '@/components/videojs/ui/cast-button';
 import { FullscreenButton } from '@/components/videojs/ui/fullscreen-button';
 import { PiPButton } from '@/components/videojs/ui/pip-button';
 import { PlayButton } from '@/components/videojs/ui/play-button';
@@ -171,9 +170,7 @@ export function DefaultVideoControls({ renderThumbnail }: DefaultVideoControlsPr
               'media-max-4xs:hidden'
             )}
           >
-            <ButtonTooltip side="top">
-              <CastButton />
-            </ButtonTooltip>
+            {/* Takusa Verse: no cast button; casting needs @videojs/google-cast, which isn't installed */}
             <ButtonTooltip side="top">
               <AirPlayButton />
             </ButtonTooltip>
