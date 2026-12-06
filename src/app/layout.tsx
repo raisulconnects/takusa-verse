@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Archivo, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -26,6 +26,19 @@ export const metadata: Metadata = {
   title: "Takusa Verse: share your photos",
   description:
     "A community for photographers. Post up to ten photos or a short clip, tag it, and write the story behind it.",
+  // From the logo kit (logo-concepts/kit/web): the small-size symbol for tabs
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/takusa-favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#c0392b",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
