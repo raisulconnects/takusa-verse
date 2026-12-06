@@ -42,3 +42,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backups written by scripts/migrate-photo-posts.mjs
+/photo-migration-backup-*.json

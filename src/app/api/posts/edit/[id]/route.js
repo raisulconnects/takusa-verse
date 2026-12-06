@@ -25,7 +25,7 @@ export async function PUT(req, { params }) {
     }
 
     const post = await Post.findById(id)
-      .select("user imageUrl videoUrl")
+      .select("user images imageUrl videoUrl")
       .lean();
     if (!post) return jsonError("Post not found", 404);
 
@@ -33,8 +33,10 @@ export async function PUT(req, { params }) {
     if (String(post.user) !== auth.id) return jsonError("Forbidden", 403);
 
     // Same rule as the model: updates skip its validator
-    if (!updatedText.trim() && !post.imageUrl && !post.videoUrl) {
-      return jsonError("Post must contain text, an image, or a video.", 400);
+    const hasMedia =
+      post.images?.length > 0 || !!post.imageUrl || !!post.videoUrl;
+    if (!updatedText.trim() && !hasMedia) {
+      return jsonError("Post must contain text, a photo, or a video.", 400);
     }
 
     await Post.findByIdAndUpdate(id, { post: updatedText });

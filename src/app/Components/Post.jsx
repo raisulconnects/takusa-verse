@@ -7,13 +7,13 @@ import { useEffect, useRef, useState } from "react";
 import CommentSection from "./CommentSection";
 import AdminName from "./AdminName";
 import ErrorNotice from "./ErrorNotice";
-import Modal from "./Modal";
+import PhotoGallery from "./PhotoGallery";
 import apiRequest from "../../../lib/apiRequest";
 import { POST_MAX } from "../../../lib/limits";
 import Link from "next/link";
-import Image from "next/image";
 import { useFeedProvider } from "../Providers/FeedProvider";
-import { Heart, MessageSquare, Clock, Pencil, Trash2, Check, AlertTriangle, X, Maximize2 } from "lucide-react";
+import getPostImages from "../../../lib/postImages";
+import { Heart, MessageSquare, Clock, Pencil, Trash2, Check, AlertTriangle, X } from "lucide-react";
 
 export default function Post({ post, onDeleted, commentCount = post.commentCount }) {
   const { triggerRefreseh } = useFeedProvider();
@@ -25,8 +25,8 @@ export default function Post({ post, onDeleted, commentCount = post.commentCount
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
   const confirmTimer = useRef(null);
+  const images = getPostImages(post);
 
   useEffect(() => {
     return () => {
@@ -109,8 +109,8 @@ export default function Post({ post, onDeleted, commentCount = post.commentCount
 
   const handleEdit = async function (postid) {
     if (editedText === savedText) return cancelEdit();
-    if (!editedText.trim() && !post.imageUrl && !post.videoUrl) {
-      return setActionError("Post must contain text, an image, or a video.");
+    if (!editedText.trim() && images.length === 0 && !post.videoUrl) {
+      return setActionError("Post must contain text, a photo, or a video.");
     }
 
     setSaving(true);
@@ -181,29 +181,7 @@ export default function Post({ post, onDeleted, commentCount = post.commentCount
         </h2>
       )}
 
-      {/* Display image if present */}
-      {post.imageUrl && (
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          className="relative w-full rounded-2xl overflow-hidden mb-4 bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-800 shadow-xs cursor-zoom-in group/image"
-          title="Click to enlarge"
-          aria-label="Enlarge image"
-        >
-          <Image
-            src={post.imageUrl}
-            alt="Post Image"
-            width={800}
-            height={450}
-            className="w-full h-auto max-h-[480px] object-cover group-hover/image:scale-[1.01] transition-transform duration-300"
-          />
-          <div className="absolute inset-0 flex items-end justify-end p-3 opacity-0 group-hover/image:opacity-100 transition-opacity duration-200">
-            <div className="p-2 rounded-xl bg-black/50 backdrop-blur-sm text-white shadow-lg">
-              <Maximize2 className="w-4 h-4" />
-            </div>
-          </div>
-        </button>
-      )}
+      <PhotoGallery images={images} />
 
       {/* Display video if present */}
       {post.videoUrl && (
@@ -215,40 +193,6 @@ export default function Post({ post, onDeleted, commentCount = post.commentCount
             className="w-full max-h-[480px] bg-black"
           />
         </div>
-      )}
-
-      {/* Image Modal */}
-      {lightboxOpen && post.imageUrl && (
-        <Modal
-          onClose={() => setLightboxOpen(false)}
-          closeOnBackdrop
-          aria-label="Post image"
-          className="bg-black/70"
-        >
-          <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Image Preview
-              </span>
-              <button
-                type="button"
-                onClick={() => setLightboxOpen(false)}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-                title="Close (Esc)"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-3 sm:p-5 bg-slate-100/70 dark:bg-slate-950/40">
-              <img
-                src={post.imageUrl}
-                alt="Post Image"
-                className="w-full max-h-[70vh] object-contain rounded-2xl"
-              />
-            </div>
-          </div>
-        </Modal>
       )}
 
       {/* Post Content */}
@@ -267,6 +211,19 @@ export default function Post({ post, onDeleted, commentCount = post.commentCount
         <p className="text-slate-700 dark:text-slate-200 text-sm sm:text-base leading-relaxed mb-4 pl-3 border-l-2 border-rose-400 dark:border-rose-500 font-medium whitespace-pre-line">
           {savedText}
         </p>
+      )}
+
+      {post.tags?.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 mb-4" aria-label="Tags">
+          {post.tags.map((tag) => (
+            <li
+              key={tag}
+              className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              #{tag}
+            </li>
+          ))}
+        </ul>
       )}
 
       <ErrorNotice message={actionError} className="mb-3" />

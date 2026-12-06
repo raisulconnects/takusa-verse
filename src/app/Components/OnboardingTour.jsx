@@ -35,7 +35,7 @@ const slides = [
     icon: PenLine,
     title: "Create a post",
     description:
-      "The composer sits at the top of the feed. Write your thoughts, add a catchy title, or upload an image and a video — you can post with any of them.",
+      "The composer sits at the top of the feed. Write your thoughts, add a catchy title, or upload up to 10 photos or a video, and add tags. You can post with any of them.",
     accent: "from-rose-500 to-pink-600",
     visual: (
       <div className="flex flex-col items-center gap-2">
