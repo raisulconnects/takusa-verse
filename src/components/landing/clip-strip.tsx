@@ -21,8 +21,8 @@ export function ClipStrip() {
           Some moments move.
         </h2>
         <p className="mt-5 text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-          Post a clip up to 50 MB. It plays right in the feed, muted until someone
-          wants the sound.
+          Some things a photo can&rsquo;t keep: the rain on the glass, the waves coming
+          in, the count down to green.
         </p>
       </div>
 

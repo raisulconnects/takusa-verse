@@ -7,7 +7,7 @@ export default function Footer() {
         <div>
           <p className="display text-2xl lowercase text-slate-900 dark:text-silver">takusa verse</p>
           <p className="mt-1 text-sm text-slate-600 dark:text-fog">
-            A community for photographers. Made by Raisul Tanna.
+            A place for the photos, clips and stories behind a moment. Made by Raisul Tanna.
           </p>
         </div>
 

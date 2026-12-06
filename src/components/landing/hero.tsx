@@ -32,8 +32,8 @@ export function Hero({ loggedIn }: { loggedIn: boolean }) {
 
         <div className="flex max-w-xl flex-col items-center gap-6">
           <p className="text-base leading-relaxed text-silver/85 sm:text-lg">
-            Takusa Verse is a community for photographers. Post up to ten photos or a
-            clip, tag it, and write about what happened.
+            A place to share a moment the way you remember it: the photos, a clip, and
+            the story behind it.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {loggedIn ? (
