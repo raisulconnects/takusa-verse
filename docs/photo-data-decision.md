@@ -1,7 +1,7 @@
 # Decision: photo post data
 
 **Date:** 2026-12-06
-**Status:** Built on `feat/photo-data`
+**Status:** Shipped in PR #10. Production migrated on 2026-12-06
 **Branch:** `feat/photo-data`
 
 ## Context
@@ -108,6 +108,7 @@ HEIC and MOV files are saved with `.jpg` and `.mp4` URLs, so Cloudinary converts
 
 ## Related
 
+- How Cloudinary is set up, and the record of the production migration (results, backups, how to restore): [cloudinary-and-migration.md](cloudinary-and-migration.md).
 - Deleting a post deletes all its photos and its video from Cloudinary.
 - Signed uploads fix half of audit item S8. The other half needs a dashboard change: **delete or disable the unsigned `takusa_blog` upload preset**, which still lets anyone upload. The image optimizer in `next.config.mjs` still accepts any HTTPS host too.
 
