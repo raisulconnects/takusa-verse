@@ -146,7 +146,7 @@ export function FeedPost({
   };
 
   const editor = (
-    <div className="px-5 sm:px-0">
+    <div>
       <textarea
         value={editedText}
         onChange={(e) => setEditedText(e.target.value)}
@@ -188,7 +188,7 @@ export function FeedPost({
     isEditing ? (
       <div className="mt-4">{editor}</div>
     ) : post.title || savedText ? (
-      <div className="mt-4 px-5 sm:px-0">
+      <div className="mt-4">
         {post.title && (
           <h2 className="text-xl font-semibold text-slate-900 dark:text-silver">{post.title}</h2>
         )}
@@ -208,7 +208,7 @@ export function FeedPost({
       <>
         <PhotoGallery images={images} caption={post.title || savedText} credit={credit} />
         {(count > 1 || camera) && (
-          <p className="film-edge mt-2 px-5 text-xs text-amber-600 sm:px-0 dark:text-amber-400/80">
+          <p className="film-edge mt-2 text-xs text-amber-600 dark:text-amber-400/80">
             {count > 1 && <span>▸ {count} photos</span>}
             {count > 1 && camera && <span aria-hidden>&ensp;&ensp;</span>}
             {camera && <span>{camera}</span>}
@@ -226,7 +226,7 @@ export function FeedPost({
         {images.length > 0 && (
           <PhotoGallery images={images} className="mb-1" caption={post.title || savedText} credit={credit} />
         )}
-        <figure className={cn(filmBase, "px-3 py-2 sm:rounded-md")}>
+        <figure className={cn(filmBase, "rounded-md px-3 py-2")}>
           <div aria-hidden className={sprockets} />
           {full ? (
             // The post's own page: the full player, to scrub, change volume or go fullscreen
@@ -260,7 +260,7 @@ export function FeedPost({
     // A slip of paper, tilted a little; which way depends on the post
     const tilt = parseInt(post._id.slice(-1), 16) % 2 ? "rotate-[0.7deg]" : "-rotate-[0.7deg]";
     body = (
-      <div className="px-5 sm:px-0">
+      <div>
         <p
           className={cn(
             paper,
@@ -298,13 +298,13 @@ export function FeedPost({
       </>
     );
     body = full ? (
-      <div className={cn(paper, "rounded-none px-6 py-8 sm:rounded-md sm:px-10 sm:py-10")}>{page}</div>
+      <div className={cn(paper, "px-6 py-8 sm:px-10 sm:py-10")}>{page}</div>
     ) : (
       <Link
         href={href}
         className={cn(
           paper,
-          "block rounded-none px-6 py-8 sm:rounded-md transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
+          "block px-6 py-8 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
         )}
       >
         {page}
@@ -318,8 +318,8 @@ export function FeedPost({
   const commentWord = comments === 1 ? "comment" : "comments";
 
   return (
-    <article className="-mx-5 border-t border-slate-200 py-8 first:border-t-0 first:pt-2 sm:mx-0 dark:border-white/[0.08]">
-      <header className="mb-4 flex items-center justify-between gap-3 px-5 sm:px-0">
+    <article className="mb-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-5 dark:border-white/10 dark:bg-tray">
+      <header className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm">
           <span className="font-semibold text-slate-900 dark:text-silver">{name}</span>
           {post.user?.role === "admin" && (
@@ -345,7 +345,7 @@ export function FeedPost({
       {body}
 
       {post.tags && post.tags.length > 0 && (
-        <ul aria-label="Tags" className="mt-4 flex flex-wrap gap-x-3 gap-y-1 px-5 sm:px-0">
+        <ul aria-label="Tags" className="mt-4 flex flex-wrap gap-x-3 gap-y-1">
           {post.tags.map((tag) => (
             <li key={tag}>
               <Link
@@ -359,9 +359,9 @@ export function FeedPost({
         </ul>
       )}
 
-      <ErrorNotice message={actionError} className="mx-5 mt-4 sm:mx-0" />
+      <ErrorNotice message={actionError} className="mt-4" />
 
-      <footer className="mt-4 flex items-center gap-6 px-5 sm:px-0">
+      <footer className="mt-4 flex items-center gap-6 border-t border-slate-200 pt-3 dark:border-white/10">
         <button
           type="button"
           onClick={handleLike}

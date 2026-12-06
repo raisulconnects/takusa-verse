@@ -409,7 +409,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
             }}
             type="button"
             onClick={() => setOpenAt(0)}
-            className={`block w-full cursor-zoom-in overflow-hidden sm:rounded-md ${focusRing}`}
+            className={`block w-full cursor-zoom-in overflow-hidden rounded-md ${focusRing}`}
             style={{ backgroundColor: image.color }}
             aria-label="Open photo"
           >
@@ -429,7 +429,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
   } else {
     gallery = (
       <ul
-        className={`grid gap-1 overflow-hidden sm:rounded-md ${LAYOUTS[shown.length].grid} ${className}`}
+        className={`grid gap-1 overflow-hidden rounded-md ${LAYOUTS[shown.length].grid} ${className}`}
         aria-label={`${total} photos`}
       >
         {shown.map((image, i) => (

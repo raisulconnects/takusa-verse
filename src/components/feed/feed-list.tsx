@@ -112,14 +112,14 @@ export function FeedList({ kind, tag }: { kind: FeedKind; tag: string | null }) 
         <FeedPost key={post._id} post={post} />
       ))}
 
-      <div ref={loaderRef} aria-live="polite" className="pt-4 pb-8">
+      <div ref={loaderRef} aria-live="polite" className="pb-8">
         {loading && (
-          <div aria-label="Loading posts" role="status" className="space-y-10">
+          <div aria-label="Loading posts" role="status" className="space-y-5">
             {/* Blank frames waiting to be developed */}
             {[0, 1].map((i) => (
-              <div key={i} className="motion-safe:animate-pulse">
-                <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-tray" />
-                <div className="-mx-5 aspect-[3/2] bg-slate-200 sm:mx-0 sm:rounded-md dark:bg-tray" />
+              <div key={i} className="rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-tray p-4 motion-safe:animate-pulse sm:p-5">
+                <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
+                <div className="aspect-[3/2] rounded-md bg-slate-200 dark:bg-white/[0.06]" />
               </div>
             ))}
           </div>
