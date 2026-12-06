@@ -97,6 +97,9 @@ export async function POST(req) {
     if (post?.length > POST_MAX) {
       return jsonError(`Post can be at most ${POST_MAX} characters`, 400);
     }
+    if (images.length > 0 && video) {
+      return jsonError("A post can have photos or a video, not both", 400);
+    }
     if (images.length > IMAGES_MAX) {
       return jsonError(`A post can have at most ${IMAGES_MAX} photos`, 400);
     }

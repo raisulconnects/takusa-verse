@@ -3,6 +3,7 @@ import { DevelopImage } from "@/components/darkroom/develop-image";
 import { PHOTOS, photoUrl } from "./photos";
 import { CLIPS } from "./clips";
 import { Play } from "lucide-react";
+import { sprockets } from "@/components/darkroom/film";
 
 // What a written story looks like: a short magazine-style spread, printed on
 // paper in both themes. Labelled as an example, not a member's post.
@@ -80,9 +81,6 @@ export function Stories() {
 
 // The end of the roll: three frames from the page lead up to one that hasn't
 // been exposed yet, and that one is the visitor's.
-const sprockets =
-  "h-3 bg-[length:22px_12px] bg-repeat-x [background-image:radial-gradient(ellipse_4px_3.5px_at_center,rgb(230_223_212/0.8)_96%,transparent_100%)]";
-
 const buttonClass =
   "inline-block rounded-md bg-safelight px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-silver";
 
@@ -149,7 +147,7 @@ export function Closing({ loggedIn }: { loggedIn: boolean }) {
                   The next frame is yours.
                 </h2>
                 <div>
-                  <Link href={loggedIn ? "/public-feed" : "/register"} className={buttonClass}>
+                  <Link href={loggedIn ? "/explore" : "/register"} className={buttonClass}>
                     {loggedIn ? "Share what happened" : "Start sharing"}
                   </Link>
                 </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Trash2, AlertTriangle } from "lucide-react";
 import timeAgo from "../../../lib/timeAgo";
 import AdminName from "./AdminName";
@@ -52,12 +53,6 @@ export default function Comment({ comment, commentsUpdater }) {
   };
 
   const commenterName = comment?.userId?.name || "User";
-  const initials = commenterName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase();
 
   const isOwnerOrAdmin =
     session?.user?.role === "admin" || session?.user?.id == comment?.userId?._id;
@@ -65,9 +60,7 @@ export default function Comment({ comment, commentsUpdater }) {
   return (
     <div className="flex gap-2.5 my-2.5 group">
       {/* Avatar */}
-      <div className="w-7 h-7 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-        {initials}
-      </div>
+      <Avatar name={commenterName} colorKey={comment?.userId?._id} className="mt-0.5 size-7 text-[10px]" />
 
       {/* Bubble */}
       <div className="flex-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700 rounded-2xl px-3.5 py-2 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-200">

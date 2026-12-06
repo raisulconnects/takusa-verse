@@ -38,7 +38,7 @@ export function Hero({ loggedIn }: { loggedIn: boolean }) {
           <div className="flex flex-wrap items-center justify-center gap-3">
             {loggedIn ? (
               <Link
-                href="/public-feed"
+                href="/explore"
                 className="rounded-md bg-safelight px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-silver"
               >
                 Go to your feed

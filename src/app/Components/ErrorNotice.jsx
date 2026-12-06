@@ -1,5 +1,8 @@
 import { AlertCircle } from "lucide-react";
 
+/**
+ * @param {{ message?: string; className?: string; children?: import("react").ReactNode }} props
+ */
 export default function ErrorNotice({ message, className = "", children }) {
   if (!message) return null;
 

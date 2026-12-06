@@ -1,5 +1,6 @@
 import HoverPlayCard from "@/components/ui/hover-play-card";
 import { CLIPS } from "./clips";
+import { sprockets } from "@/components/darkroom/film";
 
 // The sheet above holds stills; this strip holds the moments that move.
 // Frame numbers carry on from the contact sheet's.
@@ -9,10 +10,6 @@ const FRAMES = [
   { clip: CLIPS.waves, frame: "22", shape: "aspect-[4/5] md:aspect-video", position: "50% 50%", autoplay: true },
   { clip: CLIPS.traffic, frame: "23", shape: "aspect-[4/5]", position: "62% 50%" },
 ];
-
-// A row of sprocket holes, drawn in CSS. Light, as if lit from behind
-const sprockets =
-  "h-3 bg-[length:22px_12px] bg-repeat-x [background-image:radial-gradient(ellipse_4px_3.5px_at_center,rgb(230_223_212/0.8)_96%,transparent_100%)]";
 
 export function ClipStrip() {
   return (

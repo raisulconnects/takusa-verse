@@ -167,9 +167,12 @@ export default function HoverPlayCard({
   return (
     <div
       ref={wrapRef}
-      className={cn("group relative overflow-hidden bg-[#100c0a]", className)}
+      className={cn("group relative cursor-pointer overflow-hidden bg-[#100c0a]", className)}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
+      // A click anywhere on the clip does what the button does. The button
+      // stays for keyboards and screen readers, so this needs no role.
+      onClick={() => void toggle()}
     >
       <video
         ref={videoRef}

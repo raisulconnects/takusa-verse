@@ -23,7 +23,7 @@ const slides = [
     icon: Sparkles,
     title: "Welcome to Takusa Verse!",
     description:
-      "A modern blogging platform where your stories find their audience. Here's a quick tour of the essentials — it only takes a minute.",
+      "A place to share a moment the way you remember it: the photos, a clip, and the story behind it. Here's a quick tour. It takes a minute.",
     accent: "from-rose-500 via-pink-500 to-amber-400",
     visual: (
       <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center shadow-xl shadow-rose-500/30">
@@ -33,9 +33,9 @@ const slides = [
   },
   {
     icon: PenLine,
-    title: "Create a post",
+    title: "Share a moment",
     description:
-      "The composer sits at the top of the feed. Write your thoughts, add a catchy title, or upload up to 10 photos or a video, and add tags. You can post with any of them.",
+      "Use the Share a moment bar at the top of Explore. Add up to 10 photos or a clip, write the story behind it, give it a title and tags. Any one of them is enough to post.",
     accent: "from-rose-500 to-pink-600",
     visual: (
       <div className="flex flex-col items-center gap-2">
@@ -59,9 +59,9 @@ const slides = [
   },
   {
     icon: BookOpen,
-    title: "Find posts",
+    title: "Explore",
     description:
-      "Browse the Post Feed to read stories from the community. Scroll down and more posts load automatically — you're never far from something new.",
+      "Explore shows what everyone shares, newest first. Narrow it to photos, stories or clips, or tap a tag to see more like it. More posts load as you scroll.",
     accent: "from-violet-500 to-purple-600",
     visual: (
       <div className="flex flex-col gap-2 w-56">
@@ -85,7 +85,7 @@ const slides = [
     icon: Heart,
     title: "Like posts",
     description:
-      "Show some love! Tap the heart on any post to like it. The count updates instantly, and tapping again removes your like.",
+      "Tap the heart under a post to like it, and tap again to take it back. The speech bubble opens the post and its comments.",
     accent: "from-rose-500 to-rose-600",
     visual: (
       <div className="flex items-center gap-3 px-5 py-3 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -102,7 +102,7 @@ const slides = [
     icon: User,
     title: "Profile & About",
     description:
-      "Use the navigation bar to jump around — your Profile shows your posts and account details, and About tells the story behind Takusa Verse.",
+      "Your Profile shows your posts and account details. About tells you who makes Takusa Verse, and why.",
     accent: "from-amber-400 to-orange-500",
     visual: (
       <div className="flex items-center gap-2">
@@ -119,7 +119,7 @@ const slides = [
     icon: Check,
     title: "You're all set!",
     description:
-      "Now go share your first story with the world. Tap the composer and start typing — happy writing!",
+      "Now share your first moment. Tap Share a moment at the top of Explore.",
     accent: "from-emerald-500 to-teal-500",
     visual: (
       <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center shadow-xl shadow-emerald-500/30">

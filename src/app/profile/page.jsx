@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { Avatar } from "@/components/ui/avatar";
 import useSWR from "swr";
 import Link from "next/link";
 import Image from "next/image";
@@ -18,12 +19,6 @@ export default function Profile() {
     role: "User",
   };
 
-  const userInitials = (user?.name || "User")
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase();
 
   const shouldFetch = !!session?.user?.id;
 
@@ -49,9 +44,7 @@ export default function Profile() {
       <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm w-full text-slate-800 dark:text-slate-100">
         <div className="flex flex-col sm:flex-row items-center gap-6">
           {/* Avatar */}
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center text-white text-2xl font-extrabold shadow-lg shadow-rose-500/25 shrink-0">
-            {userInitials}
-          </div>
+          <Avatar name={user?.name || "User"} colorKey={session?.user?.id} className="size-20 rounded-lg text-2xl" />
 
           {/* User Info */}
           <div className="space-y-2 text-center sm:text-left flex-1">
@@ -108,7 +101,7 @@ export default function Profile() {
             {posts.map((post) => (
               <Link
                 key={post._id}
-                href={`/public-feed/${post._id}`}
+                href={`/explore/${post._id}`}
                 className="block p-5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700 rounded-2xl hover:bg-white dark:hover:bg-slate-800 hover:border-rose-300 dark:hover:border-rose-800 focus-visible:outline-2 focus-visible:outline-rose-500 transition-all duration-200 space-y-3"
               >
                 <span className="sr-only">Open post: </span>

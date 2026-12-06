@@ -10,8 +10,11 @@
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
+    "@videojs/core": "10.8.0",
+    "@videojs/react": "10.8.0",
     "bcrypt": "^6.0.0",
     "clsx": "^2.1.1",
+    "cn": "^0.5.2",
     "lucide-react": "^0.548.0",
     "mongoose": "^8.24.12",
     "motion": "^15.0.1",
