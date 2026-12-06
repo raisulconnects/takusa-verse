@@ -23,9 +23,11 @@ export const HORIZONTAL = {
 /** Not in the kit: the small symbol and "takusa" only, for the navbar,
  * where the full logo was too big. The symbol matches the word's height. */
 export const COMPACT = {
-  viewBox: "0 -1 493.9 112.5",
-  symbol: "translate(-21.67 -14.08) scale(0.54167)",
-  takusa: "translate(110.12 109.19) scale(1.00000)",
+  viewBox: "0 -1 477.9 112.5",
+  // Bottom on the baseline, top level with the "t": a symbol as tall as the
+  // "k" looked top-heavy beside the short letters
+  symbol: "translate(-18.63 3.36) scale(0.46583)",
+  takusa: "translate(94.08 109.19) scale(1.00000)",
 } as const;
 
 export const STACKED = {

@@ -19,7 +19,7 @@ function Wordmark({ href }: { href: string }) {
       className="shrink-0 rounded-sm transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-safelight"
     >
       {/* The full logo was too big here: the symbol and "takusa" only */}
-      <LogoCompact className="w-[112px]" />
+      <LogoCompact className="w-[108px]" />
     </Link>
   );
 }
