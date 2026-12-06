@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { HORIZONTAL, STACKED, SYMBOL, SYMBOL_ON_DARK, WORD_TAKUSA, WORD_VERSE } from "./logo-paths";
+import { COMPACT, HORIZONTAL, STACKED, SYMBOL, SYMBOL_ON_DARK, SYMBOL_SMALL, WORD_TAKUSA, WORD_VERSE } from "./logo-paths";
 
 // The Takusa Verse logo, drawn from the kit's masters
 // (logo-concepts/kit/GUIDELINES.md). It follows the theme by class, so it
@@ -34,6 +34,25 @@ function Mark({ layout, className, label }: LogoProps & { layout: Layout }) {
 /** The primary logo: symbol beside the words. At least 120 px wide (§3). */
 export function LogoHorizontal(props: LogoProps) {
   return <Mark layout={HORIZONTAL} {...props} />;
+}
+
+/**
+ * The symbol and "takusa", for tight spaces like the navbar. Not a kit
+ * lockup: drawn from the same outlines, with the small-size symbol (§3)
+ * because it's shown under 40 px.
+ */
+export function LogoCompact({ className, label }: LogoProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={COMPACT.viewBox}
+      className={cn("block h-auto", className)}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <path className="fill-safelight dark:fill-[#d05e50]" fillRule="evenodd" transform={COMPACT.symbol} d={SYMBOL_SMALL} />
+      <path className="fill-umber dark:fill-silver" transform={COMPACT.takusa} d={WORD_TAKUSA} />
+    </svg>
+  );
 }
 
 /** The symbol alone, where the name is already shown. At least 40 px (§3). */

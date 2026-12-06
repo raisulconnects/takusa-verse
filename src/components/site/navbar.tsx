@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
-import { LogoHorizontal } from "@/components/site/logo";
+import { LogoCompact } from "@/components/site/logo";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { LogOut, Moon, Sun } from "lucide-react";
@@ -18,8 +18,8 @@ function Wordmark({ href }: { href: string }) {
       aria-label="Takusa Verse home"
       className="shrink-0 rounded-sm transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-safelight"
     >
-      {/* 132 px wide: above the 120 px minimum for the full logo (§3) */}
-      <LogoHorizontal className="w-[132px]" />
+      {/* The full logo was too big here: the symbol and "takusa" only */}
+      <LogoCompact className="w-[112px]" />
     </Link>
   );
 }
