@@ -26,14 +26,14 @@ export function Hero({ loggedIn }: { loggedIn: boolean }) {
       <div aria-hidden className="safelight-glow pointer-events-none absolute inset-x-0 top-0 h-2/3" />
 
       <div className="relative z-10 flex h-full flex-col items-center justify-between px-6 pt-10 pb-12 text-center sm:pt-14">
-        <h1 className="display text-silver text-[clamp(3.25rem,10vw,7.5rem)]">
-          Show the whole roll.
+        <h1 className="display text-silver max-w-5xl text-[clamp(3rem,7.5vw,6.5rem)]">
+          The photos, and the story behind them.
         </h1>
 
         <div className="flex max-w-xl flex-col items-center gap-6">
           <p className="text-base leading-relaxed text-silver/85 sm:text-lg">
-            Takusa Verse is a community for photographers. Post a series of up to ten
-            frames, tag it, and tell the story behind it.
+            Takusa Verse is a community for photographers. Post up to ten photos or a
+            clip, tag it, and write about what happened.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {loggedIn ? (

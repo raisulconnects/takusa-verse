@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DevelopImage } from "@/components/darkroom/develop-image";
 import { ALL_CREDITS, PHOTOS, photoUrl } from "./photos";
+import { CLIP_CREDITS } from "./clips";
 
 // Ideas for what to write, not made-up posts
 const IDEAS = [
@@ -73,7 +74,8 @@ export function Closing({ loggedIn }: { loggedIn: boolean }) {
 
         <p className="mt-20 max-w-3xl text-xs leading-relaxed text-fog">
           Photos on this page are from Unsplash, by {ALL_CREDITS.slice(0, -1).join(", ")} and{" "}
-          {ALL_CREDITS.at(-1)}.
+          {ALL_CREDITS.at(-1)}. Videos are from Pexels, by {CLIP_CREDITS.slice(0, -1).join(", ")} and{" "}
+          {CLIP_CREDITS.at(-1)}.
         </p>
       </div>
     </section>

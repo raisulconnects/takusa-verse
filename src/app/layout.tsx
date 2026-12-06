@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Takusa Verse: share your photos",
   description:
-    "A community for photographers. Post a series of up to ten photos, tag them, and write about the story behind them.",
+    "A community for photographers. Post up to ten photos or a short clip, tag it, and write the story behind it.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

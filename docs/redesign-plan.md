@@ -65,7 +65,7 @@ Type scale (in rem): 0.75, 0.875, 1, 1.25, 1.75, 2.5, 4, 6.5. Body line length s
 │ takusa          Explore  About   Log in [Join]│  quiet header
 ├──────────────────────────────────────────────┤
 │   ▓ ▒ ░  photos flying out of the centre ░ ▒ ▓ │  Image Stream Hero
-│        Show the whole roll.                  │  (corridor of photos)
+│   The photos, and the story behind them.     │  (corridor of photos)
 │   [ Start sharing ]   Explore photos         │
 ├──────────────────────────────────────────────┤
 │ Contact sheet                                │
@@ -76,11 +76,17 @@ Type scale (in rem): 0.75, 0.875, 1, 1.25, 1.75, 2.5, 4, 6.5. Body line length s
 │ A series, not a single shot                  │
 │   ▭▭▭▭▭  → spread into a fan on scroll        │  card fan (motion template idea)
 ├──────────────────────────────────────────────┤
+│ Some moments move.                           │  clip strip: HoverPlayCard ×3
+│ ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●● │  in a film strip with sprockets,
+│ [ clip ] [   wide clip   ] [ clip ]  21 22 23 │  muted preview on hover / in view
+├──────────────────────────────────────────────┤
 │ Write about it too                           │  stories: article cards
 ├──────────────────────────────────────────────┤
 │ Join, closing call to action, footer         │
 └──────────────────────────────────────────────┘
 ```
+
+Photos lead (hero, contact sheet, fan); clips and stories follow. The site is about sharing the moment, with photos in front.
 
 ## Phases
 
@@ -101,3 +107,6 @@ Each phase is its own branch and PR.
 - **TypeScript alongside JavaScript.** New and redesigned files are `.tsx`; the rest converts in a later PR once the redesign is done.
 - **21st components are used for structure and behaviour, then restyled with these tokens.** The free 21st plan allows 2 component downloads a day, so pick carefully.
 - **Landing page photos are stand-ins for now:** Unsplash photos via Picsum, credited to their photographers. Showing real community photos to logged-out visitors would make posts public that are currently login-only, so that needs a decision first.
+- **Clips on the landing page** use HoverPlayCard by ruixen.ui (https://21st.dev/@ruixen.ui/components/hover-play-card), adapted: `motion` instead of `framer-motion`, a plain button, playback when in view on touch screens, no autoplay with reduced motion. Files load only when a clip plays (`preload="none"`).
+- **Landing page clips are stand-ins:** free Pexels videos, linked to Pexels' own 540p and 720p files and credited to their videographers. Posters are single frames in `public/landing/`.
+- **A post is still up to 10 photos or one video, not both.** The landing page says "post a clip" to match. Later: allow a video alongside photos in one post (model, API, composer and post view).
