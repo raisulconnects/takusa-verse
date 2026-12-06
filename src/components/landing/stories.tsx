@@ -20,7 +20,7 @@ export function Stories() {
 
       <article
         aria-labelledby="story-example-title"
-        className="mt-14 bg-[#fbf9f5] px-6 py-10 text-umber dark:bg-baryta shadow-[0_0_0_1px_rgb(0_0_0/0.06)] sm:px-12 sm:py-14"
+        className="mt-14 bg-[#fbf9f5] px-6 py-10 text-umber shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:bg-[#d4cabb] dark:shadow-none sm:px-12 sm:py-14"
       >
         <h3
           id="story-example-title"
@@ -122,11 +122,21 @@ export function Closing({ loggedIn }: { loggedIn: boolean }) {
                 <p className="film-edge mt-1.5 text-[11px] text-amber-400/70">▸ 35</p>
               </div>
               <div className="flex flex-col">
-                <div className="flex aspect-[4/5] flex-col justify-end bg-baryta p-3 md:aspect-auto md:flex-1">
-                  <p className="text-[11px] leading-snug text-slate-700 sm:text-xs">
-                    &ldquo;We set out to find the river and were lost within ten
-                    minutes&hellip;&rdquo;
-                  </p>
+                <div className="relative aspect-[4/5] overflow-hidden md:aspect-auto md:flex-1">
+                  <DevelopImage
+                    src={photoUrl(PHOTOS.hooded.id, 300, 380)}
+                    alt=""
+                    width={300}
+                    height={380}
+                    className="h-full w-full object-cover"
+                  />
+                  {/* A line of the story it belongs to, printed over the photo */}
+                  <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/80 via-black/50 to-transparent px-3 pt-10 pb-3 md:block">
+                    <p className="text-[11px] leading-snug text-white sm:text-xs">
+                      &ldquo;We set out to find the river and were lost within ten
+                      minutes&hellip;&rdquo;
+                    </p>
+                  </div>
                 </div>
                 <p className="film-edge mt-1.5 text-[11px] text-amber-400/70">▸ 36</p>
               </div>
