@@ -4,6 +4,45 @@ import Comment from "../../../../../models/Comment";
 import User from "../../../../../models/User";
 import { getAuthUser, isValidId, jsonError } from "../../../../../lib/apiAuth";
 import withCommentCounts from "../../../../../lib/withCommentCounts";
+import {
+  destroyAsset,
+  isCloudinaryConfigured,
+  parseCloudinaryUrl,
+} from "../../../../../lib/cloudinary";
+
+// Removes a deleted post's image and video from Cloudinary.
+async function deletePostMedia(post) {
+  const urls = [post.imageUrl, post.videoUrl].filter(Boolean);
+  if (urls.length === 0) return;
+
+  if (!isCloudinaryConfigured()) {
+    console.warn(`Post ${post._id}: Cloudinary keys missing, media not deleted`);
+    return;
+  }
+
+  await Promise.all(
+    urls.map(async (url) => {
+      const asset = parseCloudinaryUrl(url);
+      if (!asset) return; // not one of our uploads
+
+      // Posts can be created with any URL, so another post could point at
+      // the same file. Leave it alone in that case.
+      const stillUsed = await Post.exists({
+        $or: [{ imageUrl: url }, { videoUrl: url }],
+      });
+      if (stillUsed) return;
+
+      try {
+        const result = await destroyAsset(asset);
+        if (result !== "ok" && result !== "not found") {
+          console.error(`Post ${post._id}: Cloudinary said "${result}" for ${asset.publicId}`);
+        }
+      } catch (e) {
+        console.error(`Post ${post._id}: couldn't delete ${asset.publicId}:`, e.message);
+      }
+    })
+  );
+}
 
 export async function DELETE(req, { params }) {
   try {
@@ -22,6 +61,10 @@ export async function DELETE(req, { params }) {
 
     const deletedPost = await Post.findByIdAndDelete(id);
     await Comment.deleteMany({ postId: id });
+
+    // The post is already gone, so a failed file delete is logged, not
+    // reported to the user as a failed post delete.
+    if (deletedPost) await deletePostMedia(deletedPost);
 
     return NextResponse.json({
       message: "Post deleted successfully!",
