@@ -694,7 +694,7 @@ export default function PostBox({ onPosted }) {
             onChange={(e) => setPost(e.target.value)}
             placeholder={mode === "story" ? "What happened? Tell it your way." : "What happened here?"}
             aria-label={mode === "story" ? "Your story" : "Caption"}
-            rows={mode === "story" ? 4 : 3}
+            rows={mode === "story" ? 3 : 2}
             maxLength={POST_MAX}
             className={cn(field, "block resize-y pb-7 leading-relaxed")}
           />
