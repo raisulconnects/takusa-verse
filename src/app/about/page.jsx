@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Credits } from "@/components/site/credits";
 import { Sparkles, Github, Linkedin, BookOpen, Code2 } from "lucide-react";
 
 export default function About() {
@@ -71,6 +72,8 @@ export default function About() {
             <span>LinkedIn Profile</span>
           </Link>
         </div>
+
+        <Credits className="border-t border-slate-200 pt-5 text-center dark:border-slate-700" />
       </div>
     </div>
   );

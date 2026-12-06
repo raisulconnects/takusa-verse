@@ -3,81 +3,144 @@
 /* Class-based dark mode (toggled via `.dark` on <html> by ThemeProvider) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-}
+/* ── Darkroom tokens ─────────────────────────────────────────────
+ * See docs/redesign-plan.md. Six named colours; everything else is
+ * derived from them.
+ *   Umber      #1b1512  page background (dark)
+ *   Tray       #251d18  raised surfaces (dark)
+ *   Silver     #e6dfd4  main text (dark)
+ *   Fog        #8f857b  secondary text, borders
+ *   Safelight  #c0392b  the one accent
+ *   Baryta     #f1ede6  page background (light)
+ * ─────────────────────────────────────────────────────────────── */
+@theme {
+  --color-umber: #1b1512;
+  --color-tray: #251d18;
+  --color-silver: #e6dfd4;
+  --color-fog: #8f857b;
+  --color-safelight: #c0392b;
+  --color-baryta: #f1ede6;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  /* Pages that haven't been redesigned yet use Tailwind's slate and rose.
+     Remapping those scales to Darkroom tones re-skins them right away;
+     each page gets rebuilt properly in its own phase. */
+  --color-slate-50: #f1ede6;
+  --color-slate-100: #e6dfd4;
+  --color-slate-200: #d3cabd;
+  --color-slate-300: #b6ab9e;
+  --color-slate-400: #8f857b;
+  --color-slate-500: #6f665e;
+  --color-slate-600: #554d46;
+  --color-slate-700: #3c342e;
+  --color-slate-800: #2c241f;
+  --color-slate-900: #251d18;
+  --color-slate-950: #1b1512;
+
+  --color-rose-50: #fbeeec;
+  --color-rose-100: #f5d6d2;
+  --color-rose-200: #ebb0a8;
+  --color-rose-300: #dd8579;
+  --color-rose-400: #d05e50;
+  --color-rose-500: #c0392b;
+  --color-rose-600: #a82f23;
+  --color-rose-700: #8a271d;
+  --color-rose-800: #6b2019;
+  --color-rose-900: #4a1a15;
+  --color-rose-950: #2e110e;
+
+  /* pink sat next to rose in the old gradients; same tones keeps them calm */
+  --color-pink-400: #d05e50;
+  --color-pink-500: #c0392b;
+  --color-pink-600: #a82f23;
+  --color-pink-700: #8a271d;
+
+  /* amber was the old second accent; brass sits with safelight instead */
+  --color-amber-300: #d8bf8c;
+  --color-amber-400: #c9a35a;
+  --color-amber-500: #b08a45;
+
+  --font-sans: var(--font-archivo), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
+:root {
+  color-scheme: light;
+  --background: var(--color-baryta);
+  --foreground: var(--color-umber);
+}
+.dark {
+  color-scheme: dark;
+  --background: var(--color-umber);
+  --foreground: var(--color-silver);
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Dark mode body */
-.dark body {
-  background-color: #020617;
-  color: #f1f5f9;
+/* ── Darkroom helpers ── */
+
+/* Text printed along a film's edge: frame numbers, dates, camera data */
+.film-edge {
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
-/* Custom subtle scrollbar */
+/* Condensed display headlines */
+.display {
+  font-stretch: 62%;
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+}
+
+/* The safelight: a dim red glow, the only light in the room */
+.safelight-glow {
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    rgb(192 57 43 / 0.22),
+    rgb(192 57 43 / 0.06) 45%,
+    transparent 70%
+  );
+}
+
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--background);
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-slate-300);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Dark mode scrollbar */
-.dark ::-webkit-scrollbar-track {
-  background: #0f172a;
-}
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
-}
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--color-slate-700);
 }
 
 /* Admin name glow */
 .admin-glow {
-  color: #f43f5e;
+  color: var(--color-safelight);
   animation: admin-glow-pulse 2.4s ease-in-out infinite;
 }
 
 @keyframes admin-glow-pulse {
   0%,
   100% {
-    text-shadow:
-      0 0 6px rgba(244, 63, 94, 0.9),
-      0 0 18px rgba(244, 63, 94, 0.6),
-      0 0 36px rgba(251, 191, 36, 0.4);
+    text-shadow: 0 0 6px rgb(192 57 43 / 0.8), 0 0 18px rgb(192 57 43 / 0.5);
   }
   50% {
-    text-shadow:
-      0 0 10px rgba(244, 63, 94, 1),
-      0 0 26px rgba(244, 63, 94, 0.8),
-      0 0 52px rgba(251, 191, 36, 0.55);
+    text-shadow: 0 0 10px rgb(192 57 43 / 1), 0 0 26px rgb(192 57 43 / 0.7);
   }
 }
 
-/* ── Hero page animations ── */
+/* Entrance helpers still used by the composer and the onboarding tour */
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -88,72 +151,44 @@ body {
     transform: translateY(0);
   }
 }
-
 @keyframes fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-fade-in-up {
+  animation: fade-in-up 0.7s ease both;
+}
+.animate-fade-in {
+  animation: fade-in 0.6s ease both;
 }
 
-@keyframes blob-float {
-  0%, 100% { transform: translate(-50%, -50%) scale(1);    }
-  33%       { transform: translate(-50%, -55%) scale(1.07); }
-  66%       { transform: translate(-48%, -50%) scale(0.95); }
+/* A photo "develops": it comes up out of overexposure, the way a print
+   appears in the developer tray. Used as images finish loading. */
+@keyframes develop {
+  from {
+    filter: brightness(1.9) contrast(0.55) saturate(0.2);
+    opacity: 0.35;
+  }
+  to {
+    filter: none;
+    opacity: 1;
+  }
+}
+.develop {
+  /* backwards, not both: once developed, the element keeps its own filter
+     (a grayscale frame must stay grayscale) */
+  animation: develop 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
-@keyframes blob-float-2 {
-  0%, 100% { transform: translate(0, 0)    scale(1);    }
-  40%       { transform: translate(6%, 8%)  scale(1.08); }
-  70%       { transform: translate(-4%, 3%) scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .develop,
+  .animate-fade-in-up,
+  .animate-fade-in,
+  .admin-glow {
+    animation: none;
+  }
 }
-
-@keyframes shimmer-slide {
-  from { background-position: -200% center; }
-  to   { background-position:  200% center; }
-}
-
-@keyframes bounce-subtle {
-  0%, 100% { transform: translateY(0);    }
-  50%       { transform: translateY(-6px); }
-}
-
-@keyframes spin-slow {
-  from { transform: rotate(0deg);   }
-  to   { transform: rotate(360deg); }
-}
-
-/* Utility classes */
-.animate-fade-in-up    { animation: fade-in-up 0.7s ease both; }
-.animate-fade-in       { animation: fade-in 0.6s ease both; }
-.animate-blob          { animation: blob-float 8s ease-in-out infinite; }
-.animate-blob-2        { animation: blob-float-2 10s ease-in-out infinite; }
-.animate-bounce-subtle { animation: bounce-subtle 3s ease-in-out infinite; }
-.animate-spin-slow     { animation: spin-slow 12s linear infinite; }
-
-.animate-shimmer-text {
-  background: linear-gradient(
-    90deg,
-    #e11d48 0%,
-    #db2777 25%,
-    #f59e0b 50%,
-    #db2777 75%,
-    #e11d48 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shimmer-slide 4s linear infinite;
-}
-
-/* Stagger delays */
-.delay-100  { animation-delay: 100ms;  }
-.delay-200  { animation-delay: 200ms;  }
-.delay-300  { animation-delay: 300ms;  }
-.delay-400  { animation-delay: 400ms;  }
-.delay-500  { animation-delay: 500ms;  }
-.delay-600  { animation-delay: 600ms;  }
-.delay-700  { animation-delay: 700ms;  }
-.delay-800  { animation-delay: 800ms;  }
-.delay-1000 { animation-delay: 1000ms; }
-
-

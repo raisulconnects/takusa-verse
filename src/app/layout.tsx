@@ -1,16 +1,20 @@
-import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { Archivo, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SessionContextProvider from "./Providers/SessionProvider";
 import { ThemeProvider } from "./Providers/ThemeProvider";
-import Navbar from "./Components/Navbar";
-import Footer from "./Components/Footer";
+import Navbar from "@/components/site/navbar";
+import Footer from "@/components/site/footer";
 import OnboardingTour from "./Components/OnboardingTour";
 import { Analytics } from "@vercel/analytics/next";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
+// One family in several widths: condensed for headlines and film-edge data,
+// normal width for reading. See docs/redesign-plan.md.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  axes: ["wdth"],
 });
 
 const geistMono = Geist_Mono({
@@ -18,14 +22,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata = {
-  title: "Takusa Blog — Express & Connect",
-  description: "A modern, minimalist blogging platform for creative minds and storytellers.",
+export const metadata: Metadata = {
+  title: "Takusa Verse: share your photos",
+  description:
+    "A community for photographers. Post up to ten photos or a short clip, tag it, and write the story behind it.",
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="scroll-smooth">
+    // The font variables go on <html>: the theme reads them there, so on <body>
+    // they would be out of reach and the page would fall back to system fonts
+    <html
+      lang="en"
+      className={`${archivo.variable} ${geistMono.variable} scroll-smooth`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -42,7 +53,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body
-        className={`${plusJakarta.variable} ${geistMono.variable} font-sans antialiased bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen selection:bg-rose-500 selection:text-white flex flex-col justify-between transition-colors duration-200`}
+        className={`font-sans antialiased min-h-screen flex flex-col selection:bg-safelight selection:text-white`}
       >
         <ThemeProvider>
           <SessionContextProvider>
@@ -57,5 +68,3 @@ export default function RootLayout({ children }) {
     </html>
   );
 }
-
-
