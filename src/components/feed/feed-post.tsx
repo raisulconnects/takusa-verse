@@ -9,7 +9,6 @@ import HoverPlayCard from "@/components/ui/hover-play-card";
 import PhotoGallery from "@/app/Components/PhotoGallery";
 import ErrorNotice from "@/app/Components/ErrorNotice";
 import { useFeedProvider } from "@/app/Providers/FeedProvider";
-import { sprockets, filmBase } from "@/components/darkroom/film";
 import { cn } from "@/lib/utils";
 import apiRequest from "@/../lib/apiRequest";
 import timeAgo from "@/../lib/timeAgo";
@@ -227,8 +226,7 @@ export function FeedPost({
         {images.length > 0 && (
           <PhotoGallery images={images} className="mb-1" caption={post.title || savedText} credit={credit} />
         )}
-        <figure className={cn(filmBase, "rounded-md px-3 py-2")}>
-          <div aria-hidden className={sprockets} />
+        <div className="overflow-hidden rounded-md bg-black">
           {full ? (
             // The post's own page: the full player, to scrub, change volume or go fullscreen
             <video
@@ -238,20 +236,19 @@ export function FeedPost({
               playsInline
               preload="metadata"
               aria-label={label}
-              className="my-2 aspect-video w-full rounded-sm bg-black object-contain"
+              className="block aspect-video w-full bg-black object-contain"
             />
           ) : (
             <HoverPlayCard
               src={src}
               poster={videoPoster(src)}
               label={label}
-              className="my-2 aspect-video"
+              className="aspect-video"
               videoClassName="object-contain"
               autoplayInView
             />
           )}
-          <div aria-hidden className={sprockets} />
-        </figure>
+        </div>
         {caption}
       </>
     );
