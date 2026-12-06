@@ -66,7 +66,7 @@ export function ContactSheet() {
       <div className="mt-14 grid gap-10 lg:grid-cols-[1fr_19rem] lg:items-start">
         <div>
           {/* The sheet: black film strips printed on photo paper */}
-          <figure className="bg-baryta p-3 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] sm:p-5">
+          <figure className="bg-baryta p-3 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] sm:p-5 dark:bg-[#d4cabb] dark:shadow-none">
             <div className="space-y-3 sm:space-y-4">
               {strips.map((strip, s) => (
                 <div key={s} className="bg-[#100c0a] px-2 pt-1.5 pb-2 sm:px-3">

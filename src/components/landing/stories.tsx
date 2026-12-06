@@ -150,7 +150,7 @@ export function Closing({ loggedIn }: { loggedIn: boolean }) {
                 </h2>
                 <div>
                   <Link href={loggedIn ? "/public-feed" : "/register"} className={buttonClass}>
-                    {loggedIn ? "Share what happened" : "Create an account"}
+                    {loggedIn ? "Share what happened" : "Start sharing"}
                   </Link>
                 </div>
               </div>

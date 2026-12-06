@@ -33,7 +33,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative rounded-sm px-1 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight",
+        "relative whitespace-nowrap rounded-sm px-1 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight",
         // The active page is underlined in safelight red
         "after:absolute after:inset-x-1 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-safelight after:transition-opacity",
         active
@@ -93,7 +93,10 @@ export default function Navbar() {
           ) : (
             status === "unauthenticated" && (
               <>
-                <NavLink href="/about">About</NavLink>
+                {/* On phones About lives in the footer, to keep the header on one line */}
+                <span className="hidden sm:contents">
+                  <NavLink href="/about">About</NavLink>
+                </span>
                 <NavLink href="/login">Log in</NavLink>
               </>
             )
@@ -126,9 +129,9 @@ export default function Navbar() {
           {status === "unauthenticated" && pathname !== "/register" && (
             <Link
               href="/register"
-              className="rounded-md bg-safelight px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight"
+              className="whitespace-nowrap rounded-md bg-safelight px-3 py-2 text-sm font-semibold text-white sm:px-4 transition-colors hover:bg-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight"
             >
-              Join
+              Start sharing
             </Link>
           )}
         </div>
