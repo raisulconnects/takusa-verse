@@ -13,6 +13,7 @@ import { sprockets, filmBase } from "@/components/darkroom/film";
 import { cn } from "@/lib/utils";
 import apiRequest from "@/../lib/apiRequest";
 import timeAgo from "@/../lib/timeAgo";
+import { Avatar } from "@/components/ui/avatar";
 import getPostImages from "@/../lib/postImages";
 import { POST_MAX } from "@/../lib/limits";
 import { exifLine, kindOf, videoPoster, type FeedPostData, type PostImage } from "./post-kind";
@@ -320,18 +321,20 @@ export function FeedPost({
   return (
     <article className="mb-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-5 dark:border-white/10 dark:bg-tray">
       <header className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-sm">
-          <span className="font-semibold text-slate-900 dark:text-silver">{name}</span>
-          {post.user?.role === "admin" && (
-            <span className="film-edge ml-2 text-xs text-slate-500 dark:text-fog">admin</span>
-          )}
-          <span aria-hidden className="mx-1.5 text-slate-400 dark:text-fog/60">
-            ·
-          </span>
-          <time dateTime={post.createdAt} className="text-slate-500 dark:text-fog">
-            {timeAgo(post.createdAt)}
-          </time>
-        </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={name} colorKey={post.user?._id} />
+          <div className="min-w-0">
+            <p className="truncate text-sm">
+              <span className="font-semibold text-slate-900 dark:text-silver">{name}</span>
+              {post.user?.role === "admin" && (
+                <span className="film-edge ml-2 text-xs text-slate-500 dark:text-fog">admin</span>
+              )}
+            </p>
+            <time dateTime={post.createdAt} className="block text-xs text-slate-500 dark:text-fog">
+              {timeAgo(post.createdAt)}
+            </time>
+          </div>
+        </div>
         {(isOwner || isAdmin) && !isEditing && (
           <PostMenu
             canEdit={isOwner}
