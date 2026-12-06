@@ -117,7 +117,7 @@ export function FeedList({ kind, tag }: { kind: FeedKind; tag: string | null }) 
           <div aria-label="Loading posts" role="status" className="space-y-5">
             {/* Blank frames waiting to be developed */}
             {[0, 1].map((i) => (
-              <div key={i} className="rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-tray p-4 motion-safe:animate-pulse sm:p-5">
+              <div key={i} className="rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] dark:border-white/10 dark:bg-tray p-4 motion-safe:animate-pulse sm:p-5">
                 <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
                 <div className="aspect-[3/2] rounded-md bg-slate-200 dark:bg-white/[0.06]" />
               </div>

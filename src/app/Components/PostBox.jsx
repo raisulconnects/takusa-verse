@@ -90,7 +90,7 @@ const labelOf = (mode) => MODES.find((m) => m.mode === mode).label;
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight";
 const field =
-  "w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-500 focus:border-safelight focus:outline-none dark:border-white/20 dark:bg-umber dark:text-silver dark:placeholder:text-fog";
+  "w-full rounded-md border border-[#dcd2c2] bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-500 focus:border-safelight focus:outline-none dark:border-white/20 dark:bg-umber dark:text-silver dark:placeholder:text-fog";
 
 // "+ Title" and "+ Tags", and the small × that hides those fields again
 const extraButton =
@@ -491,7 +491,7 @@ export default function PostBox({ onPosted }) {
   return (
     <section
       aria-label="Share a moment"
-      className="rounded-md border border-slate-300 bg-white p-4 sm:p-5 dark:border-white/20 dark:bg-tray"
+      className="rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] p-4 sm:p-5 dark:border-white/20 dark:bg-tray"
     >
       <input
         id={photoInputId}

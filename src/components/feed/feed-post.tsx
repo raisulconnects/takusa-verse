@@ -32,7 +32,7 @@ const STORY_LINES = 5;
 
 // Paper, the same as the stories on the home page
 const paper =
-  "rounded-md bg-[#fbf9f5] text-umber shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:bg-[#d4cabb] dark:shadow-none";
+  "rounded-md bg-[#efe7da] text-umber shadow-[0_0_0_1px_rgb(70_50_30/0.08)] dark:bg-[#d4cabb] dark:shadow-none";
 
 const quietButton =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight";
@@ -290,7 +290,7 @@ export function FeedPost({
         href={href}
         className={cn(
           paper,
-          "block px-6 py-8 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
+          "block px-6 py-8 transition-colors hover:bg-[#f3ece1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
         )}
       >
         {page}
@@ -304,7 +304,7 @@ export function FeedPost({
   const commentWord = comments === 1 ? "comment" : "comments";
 
   return (
-    <article className="mb-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-5 dark:border-white/10 dark:bg-tray">
+    <article className="mb-5 rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] p-4 sm:p-5 dark:border-white/10 dark:bg-tray">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={name} colorKey={post.user?._id} />
@@ -349,7 +349,7 @@ export function FeedPost({
 
       <ErrorNotice message={actionError} className="mt-4" />
 
-      <footer className="mt-4 flex items-center gap-6 border-t border-slate-200 pt-3 dark:border-white/10">
+      <footer className="mt-4 flex items-center gap-6 border-t border-[#ebe3d6] pt-3 dark:border-white/10">
         <button
           type="button"
           onClick={handleLike}
