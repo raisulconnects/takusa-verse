@@ -4,12 +4,8 @@ import { PHOTOS, photoUrl } from "./photos";
 import { CLIPS } from "./clips";
 import { Play } from "lucide-react";
 
-// Ideas for what to write, not made-up posts
-const IDEAS = [
-  { title: "The trip", body: "Where you went, what the light was doing, and what you'd shoot differently next time." },
-  { title: "The one that got away", body: "The frame you missed, or the one that was almost right. Everyone has one." },
-];
-
+// What a written story looks like: a short magazine-style spread, printed on
+// paper in both themes. Labelled as an example, not a member's post.
 export function Stories() {
   return (
     <section aria-labelledby="stories-title" className="mx-auto max-w-6xl px-6 py-24 sm:py-32">
@@ -18,40 +14,67 @@ export function Stories() {
           Write about it too.
         </h2>
         <p className="mt-5 text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-          Stories sit next to photos. Post one with pictures or without: a trip, a
-          piece of gear, the shot that almost worked.
+          Stories sit next to photos. Post one with pictures or without.
         </p>
       </div>
 
-      <div className="mt-14 grid gap-8 md:grid-cols-[1.4fr_1fr]">
-        <article className="group grid overflow-hidden bg-slate-100 sm:grid-cols-2 dark:bg-tray">
-          <div className="aspect-[4/3] overflow-hidden sm:aspect-auto">
-            <DevelopImage
-              src={photoUrl(PHOTOS.camera.id, 640, 560)}
-              alt={PHOTOS.camera.alt}
-              width={640}
-              height={560}
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="flex flex-col justify-center gap-3 p-7">
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-silver">The gear</h3>
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              Why you still carry the old rangefinder, or the cheap lens that changed how
-              you see.
+      <article
+        aria-labelledby="story-example-title"
+        className="mt-14 bg-[#fbf9f5] px-6 py-10 text-umber dark:bg-baryta shadow-[0_0_0_1px_rgb(0_0_0/0.06)] sm:px-12 sm:py-14"
+      >
+        <p className="text-xs text-slate-500">Example story</p>
+        <h3
+          id="story-example-title"
+          className="display mt-2 max-w-3xl text-4xl text-umber sm:text-5xl"
+        >
+          Why I still carry the old rangefinder
+        </h3>
+
+        <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
+          <div className="max-w-[38rem] space-y-5 text-base leading-[1.75] text-slate-700 sm:text-[1.05rem]">
+            <p className="first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:text-[4.4rem] first-letter:leading-[0.8] first-letter:font-extrabold first-letter:text-safelight first-letter:[font-stretch:62%]">
+              When my phone died halfway up the hill, the old rangefinder at the bottom
+              of my bag was the only thing still working. It had one roll in it, and
+              twelve frames left.
+            </p>
+            <p>
+              So I stopped taking pictures of everything. I waited for the fog to lift
+              off the valley, for the two hikers to reach the ridge, for the light to
+              hit the water just once.
+            </p>
+            <blockquote className="!my-9 border-l-4 border-safelight pl-6 sm:pl-8">
+              <p className="display text-4xl text-umber sm:text-5xl">
+                &ldquo;Twelve frames makes you choose.&rdquo;
+              </p>
+            </blockquote>
+            <p>
+              That&apos;s why this trip has twelve photos instead of four hundred. I like
+              every one of them, which has never happened before.
             </p>
           </div>
-        </article>
 
-        <ul className="grid gap-8">
-          {IDEAS.map((idea) => (
-            <li key={idea.title} className="border-t border-slate-300 pt-5 dark:border-slate-700">
-              <h3 className="text-xl font-semibold text-slate-900 dark:text-silver">{idea.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{idea.body}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
+          <figure>
+            <div className="aspect-[4/5] overflow-hidden bg-slate-300">
+              <DevelopImage
+                src={photoUrl(PHOTOS.camera.id, 480, 600)}
+                alt={PHOTOS.camera.alt}
+                width={480}
+                height={600}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <figcaption className="mt-2 text-xs text-slate-500">
+              The rangefinder, with twelve frames left.
+            </figcaption>
+          </figure>
+        </div>
+
+      </article>
+
+      <p className="mt-6 text-sm text-slate-500 dark:text-fog">
+        Other things people write about: the trip itself, the shot that got away, the
+        cheap lens that changed how they see.
+      </p>
     </section>
   );
 }
