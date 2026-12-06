@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
 import { Pause, Play, VolumeX } from "lucide-react";
 import { Video, VideoPlayer } from "@videojs/react/video";
@@ -13,6 +13,54 @@ const SOUND_EVENT = "clip-player:sound";
 
 // The whole clip shows, letterboxed, whatever its shape
 const contain = { "--media-object-fit": "contain" } as CSSProperties;
+
+// The volume someone sets is kept for every clip, and across visits
+const VOLUME_KEY = "takusa_volume";
+const VOLUME_EVENT = "clip-player:volume";
+
+const savedVolume = () => {
+  try {
+    const value = Number(localStorage.getItem(VOLUME_KEY));
+    return value > 0 && value <= 1 ? value : null;
+  } catch {
+    return null; // storage blocked: every clip starts at full volume
+  }
+};
+
+// Starts the clip at the remembered volume, saves any new level, and keeps
+// the other clips on the page at the same level. Muting isn't a level: a
+// muted preview leaves the saved volume alone.
+function useRememberedVolume(videoRef: RefObject<HTMLVideoElement | null>) {
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const start = savedVolume();
+    if (start !== null) video.volume = start;
+
+    const onVolume = () => {
+      if (video.muted || video.volume === 0) return;
+      const level = Math.round(video.volume * 100) / 100;
+      if (savedVolume() === level) return; // nothing new, or set by another clip
+      try {
+        localStorage.setItem(VOLUME_KEY, String(level));
+      } catch {
+        // storage blocked: the level still applies to the clips on this page
+      }
+      window.dispatchEvent(new CustomEvent(VOLUME_EVENT, { detail: level }));
+    };
+    const onOtherClip = (e: Event) => {
+      const level = (e as CustomEvent<number>).detail;
+      if (Math.abs(video.volume - level) > 0.005) video.volume = level;
+    };
+
+    video.addEventListener("volumechange", onVolume);
+    window.addEventListener(VOLUME_EVENT, onOtherClip);
+    return () => {
+      video.removeEventListener("volumechange", onVolume);
+      window.removeEventListener(VOLUME_EVENT, onOtherClip);
+    };
+  }, [videoRef]);
+}
 
 type ClipPlayerProps = {
   src: string;
@@ -29,13 +77,22 @@ export default function ClipPlayer({ src, poster, label, variant }: ClipPlayerPr
     // No title: the caption is right under the clip, and <Video> carries the label
     <VideoPlayer poster={poster}>
       {variant === "full" ? (
-        <VideoSkin className="aspect-video w-full" style={contain}>
-          <Video src={src} preload="metadata" playsInline aria-label={label} />
-        </VideoSkin>
+        <FullClip src={src} label={label} />
       ) : (
         <FeedClip src={src} label={label} />
       )}
     </VideoPlayer>
+  );
+}
+
+// On a post's page: every control
+function FullClip({ src, label }: { src: string; label: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useRememberedVolume(videoRef);
+  return (
+    <VideoSkin className="aspect-video w-full" style={contain}>
+      <Video ref={videoRef} src={src} preload="metadata" playsInline aria-label={label} />
+    </VideoSkin>
   );
 }
 
@@ -48,6 +105,7 @@ function FeedClip({ src, label }: { src: string; label: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
+  useRememberedVolume(videoRef);
   const [inView, setInView] = useState(false); // mostly on screen
   const [visible, setVisible] = useState(false); // any part on screen
   const [isPlaying, setIsPlaying] = useState(false);
@@ -172,9 +230,13 @@ function FeedClip({ src, label }: { src: string; label: string }) {
     }
   };
 
-  // Clicks inside the control bar belong to its own buttons and slider
+  // Clicks inside the control bar belong to its own buttons and sliders.
+  // The volume slider pops up outside the bar (and may sit outside this
+  // element in the page), so only clicks on the clip itself count.
   const onClipClick = (e: MouseEvent) => {
-    if ((e.target as Element).closest("[data-clip-controls]")) return;
+    const target = e.target as Element;
+    if (!e.currentTarget.contains(target)) return;
+    if (target.closest("[data-clip-controls], [popover], [role='slider']")) return;
     void toggle();
   };
 

@@ -1,10 +1,11 @@
 'use client';
 
 // Takusa Verse: a slim skin for clips in the feed, built from the same
-// parts as the full skin (./skin.tsx). A progress bar, the time left and a
-// mute button, plus whatever the feed puts in `lead` at the start of the
-// bar. It has no tap gestures of its own: the feed decides what a click on
-// the clip does, and ignores clicks inside the bar.
+// parts as the full skin (./skin.tsx). A progress bar, the time left, volume
+// (mute, with a slider on hover or focus) and fullscreen, plus whatever the
+// feed puts in `lead` at the start of the bar. It has no tap gestures of
+// its own: the feed decides what a click on the clip does, and ignores
+// clicks inside the bar.
 
 import '../styles/video/base.css';
 import { Controls, Time } from '@videojs/react';
@@ -13,9 +14,10 @@ import type { ComponentProps, ReactNode } from 'react';
 import { BufferingIndicator } from '@/components/videojs/ui/buffering-indicator';
 import { Container } from '@/components/videojs/ui/container';
 import { ErrorDialog } from '@/components/videojs/ui/error-dialog';
-import { MuteButton } from '@/components/videojs/ui/mute-button';
+import { FullscreenButton } from '@/components/videojs/ui/fullscreen-button';
 import { Poster } from '@/components/videojs/ui/poster';
 import { TimeSlider } from '@/components/videojs/ui/time-slider';
+import { VolumePopover } from '@/components/videojs/ui/volume-popover';
 import { cn } from '@/lib/resolve-class-name';
 
 import { VideoHotkeys } from './behaviors/hotkeys';
@@ -59,7 +61,8 @@ export function FeedVideoSkin({ children, className, lead, overlay, ...props }: 
             type="remaining"
             className="film-edge tabular-nums text-media-sm data-unavailable:opacity-50"
           />
-          <MuteButton />
+          <VolumePopover />
+          <FullscreenButton />
         </Controls.Content>
       </Controls.Root>
 
