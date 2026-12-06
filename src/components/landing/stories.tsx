@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DevelopImage } from "@/components/darkroom/develop-image";
-import { ALL_CREDITS, PHOTOS, photoUrl } from "./photos";
-import { CLIPS, CLIP_CREDITS } from "./clips";
+import { PHOTOS, photoUrl } from "./photos";
+import { CLIPS } from "./clips";
 import { Play } from "lucide-react";
 
 // Ideas for what to write, not made-up posts
@@ -128,17 +128,6 @@ export function Closing({ loggedIn }: { loggedIn: boolean }) {
           <div aria-hidden className={sprockets} />
         </div>
 
-        <details className="group mt-12 max-w-3xl text-xs leading-relaxed text-fog">
-          <summary className="cursor-pointer list-none rounded-sm focus-visible:outline-2 focus-visible:outline-safelight [&::-webkit-details-marker]:hidden">
-            Photos from Unsplash and videos from Pexels.{" "}
-            <span className="underline underline-offset-2 group-open:hidden">See credits</span>
-            <span className="hidden underline underline-offset-2 group-open:inline">Hide credits</span>
-          </summary>
-          <p className="mt-3">
-            Photos by {ALL_CREDITS.slice(0, -1).join(", ")} and {ALL_CREDITS.at(-1)}. Videos
-            by {CLIP_CREDITS.slice(0, -1).join(", ")} and {CLIP_CREDITS.at(-1)}.
-          </p>
-        </details>
       </div>
     </section>
   );
