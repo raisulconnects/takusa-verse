@@ -3,7 +3,7 @@
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, Loader2, PenLine, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, Loader2, PenLine, Plus, X } from "lucide-react";
 import { useFeedProvider } from "../Providers/FeedProvider";
 import apiRequest from "../../../lib/apiRequest";
 import parseExif from "../../../lib/exif";
@@ -81,9 +81,9 @@ let nextPhotoId = 0;
 // The three kinds of post. A post holds photos or a clip, never both; a
 // story is text with an optional title.
 const MODES = [
+  { mode: "story", label: "Story", icon: PenLine },
   { mode: "photos", label: "Photos", icon: ImageIcon },
   { mode: "clip", label: "Clip", icon: Film },
-  { mode: "story", label: "Story", icon: PenLine },
 ];
 const labelOf = (mode) => MODES.find((m) => m.mode === mode).label;
 
@@ -92,7 +92,13 @@ const focusRing =
 const field =
   "w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-500 focus:border-safelight focus:outline-none dark:border-white/20 dark:bg-umber dark:text-silver dark:placeholder:text-fog";
 
-// Photos · Clip · Story. Picking one chooses what the post is.
+// "+ Title" and "+ Tags", and the small × that hides those fields again
+const extraButton =
+  "flex items-center gap-1 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-fog dark:hover:bg-white/[0.06] dark:hover:text-silver";
+const removeButton =
+  "grid size-7 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-fog dark:hover:bg-white/[0.06] dark:hover:text-silver";
+
+// Story · Photos · Clip. Picking one chooses what the post is.
 function ModePill({ value, onPick }) {
   return (
     <div
@@ -140,7 +146,16 @@ export default function PostBox({ onPosted }) {
 
   const [post, setPost] = useState("");
   const [title, setTitle] = useState("");
-  const [tagText, setTagText] = useState("");
+  // The title and tags are hidden until asked for with "+ Title" / "+ Tags"
+  const [showTitle, setShowTitle] = useState(false);
+  const [showTags, setShowTags] = useState(false);
+  const [tags, setTags] = useState([]); // chips, already cleaned
+  const [tagText, setTagText] = useState(""); // the tag being typed
+  const [tagError, setTagError] = useState("");
+  const titleRef = useRef(null);
+  const tagRef = useRef(null);
+  // Which field to put the cursor in once it has appeared
+  const [focusField, setFocusField] = useState(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -164,8 +179,80 @@ export default function PostBox({ onPosted }) {
     []
   );
 
+  useEffect(() => {
+    if (focusField === "title") titleRef.current?.focus();
+    if (focusField === "tags") tagRef.current?.focus();
+  }, [focusField]);
+
+  const openTitle = () => {
+    setShowTitle(true);
+    setFocusField("title");
+  };
+  const closeTitle = () => {
+    setTitle("");
+    setShowTitle(false);
+    setFocusField(null);
+  };
+  const openTags = () => {
+    setShowTags(true);
+    setFocusField("tags");
+  };
+  const closeTags = () => {
+    setTags([]);
+    setTagText("");
+    setTagError("");
+    setShowTags(false);
+    setFocusField(null);
+  };
+
+  // Turns what was typed into chips: "#Street, film" -> street, film.
+  // Returns the full list, or null if a tag is too long or there are too many.
+  const commitTags = (text = tagText) => {
+    const words = splitTags(text).map((t) => t.replace(/^#+/, "").toLowerCase()).filter(Boolean);
+    if (!words.length) {
+      setTagText("");
+      return tags;
+    }
+    const next = [...tags];
+    for (const word of words) {
+      if (word.length > TAG_MAX) {
+        setTagError(`A tag can be at most ${TAG_MAX} characters.`);
+        return null;
+      }
+      if (next.includes(word)) continue;
+      if (next.length >= TAGS_MAX) {
+        setTagError(`A post can have at most ${TAGS_MAX} tags.`);
+        setTags(next);
+        setTagText("");
+        return null;
+      }
+      next.push(word);
+    }
+    setTags(next);
+    setTagText("");
+    setTagError("");
+    return next;
+  };
+
+  const onTagKeyDown = (e) => {
+    if (e.key === "Enter" || e.key === "," || e.key === " ") {
+      e.preventDefault();
+      commitTags();
+    } else if (e.key === "Backspace" && !tagText && tags.length) {
+      setTags((prev) => prev.slice(0, -1));
+      setTagError("");
+    }
+  };
+
   const uploading = uploadProgress !== null;
-  const hasDraft = !!(post.trim() || title.trim() || tagText.trim() || photos.length || videoFile);
+  const hasDraft = !!(
+    post.trim() ||
+    title.trim() ||
+    tagText.trim() ||
+    tags.length ||
+    photos.length ||
+    videoFile
+  );
   const canPost =
     mode === "photos" ? photos.length > 0 : mode === "clip" ? !!videoFile : !!post.trim();
 
@@ -183,7 +270,12 @@ export default function PostBox({ onPosted }) {
   const reset = () => {
     setPost("");
     setTitle("");
+    setShowTitle(false);
+    setTags([]);
     setTagText("");
+    setTagError("");
+    setShowTags(false);
+    setFocusField(null);
     clearPhotos();
     clearVideo();
     uploaded.current.clear();
@@ -344,8 +436,11 @@ export default function PostBox({ onPosted }) {
   const handlePost = async () => {
     if (!canPost || loading) return;
 
-    const tags = cleanTags(splitTags(tagText));
-    if (!tags) {
+    // A tag still being typed counts too
+    const chips = showTags ? commitTags() : [];
+    if (chips === null) return; // the tag box already says what's wrong
+    const cleaned = cleanTags(chips);
+    if (!cleaned) {
       return setErrorMessage(`Use at most ${TAGS_MAX} tags of up to ${TAG_MAX} characters each.`);
     }
 
@@ -363,7 +458,13 @@ export default function PostBox({ onPosted }) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ post, title: title.trim(), images, video, tags }),
+          body: JSON.stringify({
+            post,
+            title: showTitle ? title.trim() : "",
+            images,
+            video,
+            tags: cleaned,
+          }),
         },
         "Your post couldn't be published."
       );
@@ -557,25 +658,39 @@ export default function PostBox({ onPosted }) {
 
       {/* TITLE, TEXT, TAGS */}
       <div className="mt-4 space-y-3">
-        <div className="relative">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={mode === "story" ? "Give it a title" : "Title (optional)"}
-            aria-label="Title"
-            maxLength={TITLE_MAX}
-            className={cn(field, "pr-16", mode === "story" && "text-lg font-semibold")}
-          />
-          {title.length > 0 && (
-            <span className="film-edge absolute top-1/2 right-3 -translate-y-1/2 text-xs text-slate-500 dark:text-fog">
-              {title.length}/{TITLE_MAX}
+        {showTitle && (
+          <div className="relative">
+            <input
+              ref={titleRef}
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Give it a title"
+              aria-label="Title"
+              maxLength={TITLE_MAX}
+              className={cn(field, "pr-24 text-lg font-semibold")}
+            />
+            <span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-2">
+              {title.length > 0 && (
+                <span className="film-edge text-xs text-slate-500 dark:text-fog">
+                  {title.length}/{TITLE_MAX}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={closeTitle}
+                aria-label="Remove the title"
+                className={cn(removeButton, focusRing)}
+              >
+                <X aria-hidden className="size-4" />
+              </button>
             </span>
-          )}
-        </div>
+          </div>
+        )}
+
         <div className="relative">
           <textarea
-                      value={post}
+            value={post}
             onChange={(e) => setPost(e.target.value)}
             placeholder={mode === "story" ? "What happened? Tell it your way." : "What happened here?"}
             aria-label={mode === "story" ? "Your story" : "Caption"}
@@ -583,25 +698,105 @@ export default function PostBox({ onPosted }) {
             maxLength={POST_MAX}
             className={cn(field, "block resize-y pb-7 leading-relaxed")}
           />
-          <span className="film-edge pointer-events-none absolute right-3 bottom-2 text-xs text-slate-500 dark:text-fog">
-            {post.length}/{POST_MAX}
-          </span>
+          {post.length > 0 && (
+            <span className="film-edge pointer-events-none absolute right-3 bottom-2 text-xs text-slate-500 dark:text-fog">
+              {post.length}/{POST_MAX}
+            </span>
+          )}
         </div>
-        <div>
-          <input
-            type="text"
-            value={tagText}
-            onChange={(e) => setTagText(e.target.value)}
-            placeholder="Tags: street, film, night"
-            aria-label="Tags, separated by commas or spaces"
-            className={cn(field, "text-sm")}
-          />
-        </div>
+
+        {showTags && (
+          <div>
+            {/* Chips plus a box for the next one; clicking anywhere types */}
+            <div
+              onClick={() => tagRef.current?.focus()}
+              className={cn(
+                field,
+                "flex cursor-text flex-wrap items-center gap-1.5 py-2 pr-2 focus-within:border-safelight"
+              )}
+            >
+              <ul className="contents" aria-label="Tags">
+                {tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="film-edge flex items-center gap-1 rounded-md bg-slate-200 py-0.5 pr-1 pl-2 text-sm text-slate-800 dark:bg-white/10 dark:text-silver"
+                  >
+                    #{tag}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTags((prev) => prev.filter((t) => t !== tag));
+                        setTagError("");
+                      }}
+                      aria-label={`Remove the tag ${tag}`}
+                      className={cn("grid size-5 place-items-center rounded-sm hover:bg-black/10 dark:hover:bg-white/10", focusRing)}
+                    >
+                      <X aria-hidden className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <input
+                ref={tagRef}
+                type="text"
+                value={tagText}
+                onChange={(e) => {
+                  // A pasted "street, film" becomes chips straight away
+                  if (/[\s,]/.test(e.target.value)) commitTags(e.target.value);
+                  else setTagText(e.target.value);
+                }}
+                onKeyDown={onTagKeyDown}
+                onBlur={() => commitTags()}
+                placeholder={tags.length ? "Add another" : "Add a tag, then press Enter"}
+                aria-label="Add a tag"
+                aria-describedby={tagError ? "tag-error" : undefined}
+                disabled={tags.length >= TAGS_MAX}
+                className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-sm outline-none placeholder:text-slate-500 disabled:hidden dark:placeholder:text-fog"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeTags();
+                }}
+                aria-label="Remove all tags"
+                className={cn(removeButton, "ml-auto", focusRing)}
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </div>
+            <p
+              id="tag-error"
+              className={cn(
+                "mt-1 text-xs",
+                tagError ? "text-safelight" : "text-slate-500 dark:text-fog"
+              )}
+            >
+              {tagError || `${tags.length}/${TAGS_MAX} tags. Enter, comma or space adds one.`}
+            </p>
+          </div>
+        )}
       </div>
 
       <ErrorNotice message={errorMessage} className="mt-3" />
 
-      <div className="mt-4 flex items-center justify-end gap-4">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+        {/* Extras, shown only while their field is hidden */}
+        <div className="mr-auto flex gap-1">
+          {!showTitle && (
+            <button type="button" onClick={openTitle} className={cn(extraButton, focusRing)}>
+              <Plus aria-hidden className="size-4" />
+              Title
+            </button>
+          )}
+          {!showTags && (
+            <button type="button" onClick={openTags} className={cn(extraButton, focusRing)}>
+              <Plus aria-hidden className="size-4" />
+              Tags
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={cancel}
