@@ -6,7 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import timeAgo from "../../../lib/timeAgo";
 import apiRequest from "../../../lib/apiRequest";
-import { Mail, FileText, MessageSquare, Clock, AlertCircle, Heart, Play } from "lucide-react";
+import getPostImages from "../../../lib/postImages";
+import { Mail, FileText, MessageSquare, Clock, AlertCircle, Heart, Play, Images } from "lucide-react";
 
 export default function Profile() {
   const { data: session } = useSession();
@@ -122,15 +123,31 @@ export default function Profile() {
                   </p>
                 )}
 
-                {post.imageUrl && (
-                  <Image
-                    src={post.imageUrl}
-                    alt="Post image"
-                    width={640}
-                    height={360}
-                    className="w-full h-44 object-cover rounded-xl border border-slate-200/60 dark:border-slate-700"
-                  />
-                )}
+                {(() => {
+                  const images = getPostImages(post);
+                  if (!images.length) return null;
+                  return (
+                    <div
+                      className="relative rounded-xl overflow-hidden border border-slate-200/60 dark:border-slate-700"
+                      style={{ backgroundColor: images[0].color }}
+                    >
+                      <Image
+                        src={images[0].url}
+                        alt={images[0].alt || "Post photo"}
+                        width={640}
+                        height={360}
+                        className="w-full h-44 object-cover"
+                      />
+                      {images.length > 1 && (
+                        <span className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 rounded-lg bg-black/60 text-white text-[11px] font-bold">
+                          <Images className="w-3.5 h-3.5" aria-hidden="true" />
+                          {images.length}
+                          <span className="sr-only">photos</span>
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
                 {post.videoUrl && (
                   <div className="relative rounded-xl overflow-hidden bg-black">
                     <video

@@ -10,9 +10,13 @@ import {
   parseCloudinaryUrl,
 } from "../../../../../lib/cloudinary";
 
-// Removes a deleted post's image and video from Cloudinary.
+// Removes a deleted post's photos and video from Cloudinary.
 async function deletePostMedia(post) {
-  const urls = [post.imageUrl, post.videoUrl].filter(Boolean);
+  const urls = [
+    ...(post.images || []).map((image) => image.url),
+    post.imageUrl, // posts from before multi-photo support
+    post.videoUrl,
+  ].filter(Boolean);
   if (urls.length === 0) return;
 
   if (!isCloudinaryConfigured()) {
@@ -25,10 +29,15 @@ async function deletePostMedia(post) {
       const asset = parseCloudinaryUrl(url);
       if (!asset) return; // not one of our uploads
 
-      // Posts can be created with any URL, so another post could point at
-      // the same file. Leave it alone in that case.
+      // Older posts could be created with any URL, so another post could
+      // point at the same file. Leave it alone in that case.
       const stillUsed = await Post.exists({
-        $or: [{ imageUrl: url }, { videoUrl: url }],
+        $or: [
+          { "images.publicId": asset.publicId },
+          { "images.url": url },
+          { imageUrl: url },
+          { videoUrl: url },
+        ],
       });
       if (stillUsed) return;
 
