@@ -217,6 +217,8 @@ export default function PostBox({ onPosted }) {
     for (const word of words) {
       if (word.length > TAG_MAX) {
         setTagError(`A tag can be at most ${TAG_MAX} characters.`);
+        setTags(next);
+        setTagText(words.slice(words.indexOf(word)).join(" "));
         return null;
       }
       if (next.includes(word)) continue;
@@ -235,6 +237,9 @@ export default function PostBox({ onPosted }) {
   };
 
   const onTagKeyDown = (e) => {
+    // An input method (Japanese, Bangla and so on) uses Enter and Space to
+    // pick its text: leave them to it until the text is done
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter" || e.key === "," || e.key === " ") {
       e.preventDefault();
       commitTags();
@@ -493,6 +498,9 @@ export default function PostBox({ onPosted }) {
       aria-label="Share a moment"
       className="rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] p-4 sm:p-5 dark:border-white/20 dark:bg-tray"
     >
+      {/* While a post is being sent nothing in it can change: switching
+          mode or typing then would be lost when the composer clears */}
+      <fieldset disabled={loading} className="m-0 min-w-0 border-0 p-0">
       <input
         id={photoInputId}
         type="file"
@@ -743,7 +751,7 @@ export default function PostBox({ onPosted }) {
                 value={tagText}
                 onChange={(e) => {
                   // A pasted "street, film" becomes chips straight away
-                  if (/[\s,]/.test(e.target.value)) commitTags(e.target.value);
+                  if (!e.nativeEvent.isComposing && /[\s,]/.test(e.target.value)) commitTags(e.target.value);
                   else setTagText(e.target.value);
                 }}
                 onKeyDown={onTagKeyDown}
@@ -824,6 +832,7 @@ export default function PostBox({ onPosted }) {
           {loading && <Loader2 aria-hidden className="size-4 animate-spin" />}
         </button>
       </div>
+      </fieldset>
     </section>
   );
 }

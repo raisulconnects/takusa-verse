@@ -394,15 +394,19 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
   let gallery;
   if (total === 1) {
     const image = images[0];
+    // Old posts didn't save the size; those take it from the photo once loaded
+    const known = !!(image.width && image.height);
     const w = image.width || 800;
     const h = image.height || 600;
     const ratio = w / h;
     // Its real width at most; tall photos narrower so they stop at 4:5; and
     // never taller than three quarters of the screen
-    const width = `min(100%, ${w}px, ${(ratio / TALLEST) * 100}%, calc(${ratio} * 75vh))`;
+    const width = known
+      ? `min(100%, ${w}px, ${(ratio / TALLEST) * 100}%, calc(${ratio} * 75vh))`
+      : "fit-content";
     gallery = (
       <div className={className}>
-        <figure className="mx-auto" style={{ width }}>
+        <figure className="mx-auto max-w-full" style={{ width }}>
           <button
             ref={(el) => {
               tiles.current[0] = el;
@@ -420,7 +424,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
               height={h}
               quality={85}
               sizes="(max-width: 672px) 100vw, 672px"
-              className="block h-auto w-full"
+              className={known ? "block h-auto w-full" : "block h-auto max-h-[75vh] w-auto max-w-full"}
             />
           </button>
         </figure>
