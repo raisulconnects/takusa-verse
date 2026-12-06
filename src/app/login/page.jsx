@@ -34,7 +34,7 @@ export default function Login() {
         throw new Error(messages[res.error] || "Invalid Credentials!");
       } else {
         setLoading(false);
-        router.push("/public-feed");
+        router.push("/explore");
       }
     } catch (e) {
       console.error(e.message);

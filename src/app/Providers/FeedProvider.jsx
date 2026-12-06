@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState } from "react";
 
+/** @type {import("react").Context<{ refresherCount: number; triggerRefreseh: () => void } | null>} */
 const FeedContext = createContext(null);
 
 export function FeedContextProvider({ children }) {

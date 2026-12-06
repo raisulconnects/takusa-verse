@@ -124,22 +124,6 @@ body {
   background: var(--color-slate-700);
 }
 
-/* Admin name glow */
-.admin-glow {
-  color: var(--color-safelight);
-  animation: admin-glow-pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes admin-glow-pulse {
-  0%,
-  100% {
-    text-shadow: 0 0 6px rgb(192 57 43 / 0.8), 0 0 18px rgb(192 57 43 / 0.5);
-  }
-  50% {
-    text-shadow: 0 0 10px rgb(192 57 43 / 1), 0 0 26px rgb(192 57 43 / 0.7);
-  }
-}
-
 /* Entrance helpers still used by the composer and the onboarding tour */
 @keyframes fade-in-up {
   from {
@@ -187,8 +171,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .develop,
   .animate-fade-in-up,
-  .animate-fade-in,
-  .admin-glow {
+  .animate-fade-in {
     animation: none;
   }
 }

@@ -79,12 +79,12 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 h-16 border-b border-slate-200/80 bg-baryta/90 backdrop-blur-md dark:border-white/[0.06] dark:bg-umber/90">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-6">
-        <Wordmark href={loggedIn ? "/public-feed" : "/"} />
+        <Wordmark href={loggedIn ? "/explore" : "/"} />
 
         <nav aria-label="Main" className="flex items-center gap-3 sm:gap-6">
           {loggedIn ? (
             <>
-              <NavLink href="/public-feed">Explore</NavLink>
+              <NavLink href="/explore">Explore</NavLink>
               <NavLink href="/profile">Profile</NavLink>
               <span className="hidden sm:contents">
                 <NavLink href="/about">About</NavLink>

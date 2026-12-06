@@ -11,13 +11,13 @@ export default withAuth(
       token &&
       (pathname.startsWith("/login") || pathname.startsWith("/register"))
     ) {
-      return NextResponse.redirect(new URL("/public-feed", req.url));
+      return NextResponse.redirect(new URL("/explore", req.url));
     }
 
     // ✅ If NOT logged in → block access to protected routes
     if (
       !token &&
-      (pathname.startsWith("/public-feed") || pathname.startsWith("/profile"))
+      (pathname.startsWith("/explore") || pathname.startsWith("/profile"))
     ) {
       return NextResponse.redirect(new URL("/login", req.url));
     }
@@ -33,5 +33,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/login", "/register", "/profile", "/public-feed/:path*"],
+  matcher: ["/login", "/register", "/profile", "/explore/:path*"],
 };

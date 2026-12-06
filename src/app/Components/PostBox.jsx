@@ -88,7 +88,11 @@ async function uploadFile(file, kind, signed) {
 
 let nextPhotoId = 0;
 
-export default function PostBox() {
+// start: what to do as the composer opens ("story" shows the title, "write"
+// goes to the text; for "photos" and "clip" the share bar opens the file
+// picker itself, inside the click). It happens each time startKey changes.
+// onPosted runs after a successful post.
+export default function PostBox({ start = "write", startKey = 0, onPosted, className }) {
   const [post, setPost] = useState("");
   const [title, setTitle] = useState("");
   const [showTitle, setShowTitle] = useState(false);
@@ -110,6 +114,13 @@ export default function PostBox() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const nextRouter = useRouter();
+  const textRef = useRef(null);
+
+  useEffect(() => {
+    if (!startKey || start === "photos" || start === "clip") return;
+    if (start === "story") setShowTitle(true);
+    textRef.current?.focus();
+  }, [start, startKey]);
 
   // Free the preview URLs when the composer goes away
   const previewsRef = useRef([]);
@@ -182,6 +193,7 @@ export default function PostBox() {
 
     setErrorMessage("");
     clearVideo();
+    clearPhotos(); // a post has photos or a video, not both
     setVideoFile(file);
     setVideoPreview(URL.createObjectURL(file));
     clearPhotos();
@@ -286,6 +298,7 @@ export default function PostBox() {
 
       nextRouter.refresh();
       triggerRefreseh();
+      onPosted?.();
     } catch (err) {
       console.error(err.message);
       setErrorMessage(err.message); // text and files are kept for a retry
@@ -315,7 +328,7 @@ export default function PostBox() {
     "p-1 bg-slate-900/85 text-white rounded-full hover:bg-rose-600 transition-colors shadow-md cursor-pointer disabled:opacity-30 disabled:hover:bg-slate-900/85 disabled:cursor-default";
 
   return (
-    <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-md shadow-slate-900/5 max-w-2xl mx-auto my-6 transition-all">
+    <div className={className ?? "bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-md shadow-slate-900/5 max-w-2xl mx-auto my-6 transition-all"}>
       {/* User Header */}
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center text-white text-sm font-extrabold shadow-sm shadow-rose-500/20">
@@ -325,7 +338,7 @@ export default function PostBox() {
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{userName}</h3>
           <p className="text-xs font-semibold text-rose-500 dark:text-rose-400 flex items-center gap-1">
             <Sparkles className="w-3 h-3 fill-current" />
-            Share photos or a story
+            Photos, a clip, or the story behind it
           </p>
         </div>
       </div>
@@ -337,7 +350,7 @@ export default function PostBox() {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Add a catchy title..."
+            placeholder="Give it a title"
             aria-label="Post title"
             className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all text-base"
             maxLength={TITLE_MAX}
@@ -351,9 +364,10 @@ export default function PostBox() {
       {/* MAIN TEXT */}
       <div className="relative">
         <textarea
+          ref={textRef}
           value={post}
           onChange={(e) => setPost(e.target.value)}
-          placeholder={photos.length ? "Say something about these photos..." : "What's on your mind today..."}
+          placeholder={photos.length || videoFile ? "What happened here?" : "What happened? Tell it your way."}
           aria-label="Post text"
           className="w-full p-4 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 focus:bg-white dark:focus:bg-slate-800 resize-none transition-all text-sm sm:text-base font-medium min-h-[110px]"
           rows={3}

@@ -7,11 +7,12 @@ import Modal from "./Modal";
 
 const SHOWN = 4; // photos shown in the card; the rest are in the lightbox
 
-// Grid layout and per-tile classes for 2, 3 and 4+ photos
+// Grid layout and per-tile classes for 2, 3 and 4+ photos. Each keeps the
+// whole grid under about 450px tall in a 672px column.
 const LAYOUTS = {
-  2: { grid: "grid-cols-2", tiles: ["aspect-[4/5]", "aspect-[4/5]"] },
-  3: { grid: "grid-cols-2 grid-rows-2", tiles: ["row-span-2", "aspect-square", "aspect-square"] },
-  4: { grid: "grid-cols-2", tiles: Array(4).fill("aspect-square") },
+  2: { grid: "grid-cols-2", tiles: ["aspect-square", "aspect-square"] },
+  3: { grid: "grid-cols-3", tiles: Array(3).fill("aspect-[3/4]") },
+  4: { grid: "grid-cols-2", tiles: Array(4).fill("aspect-[3/2]") },
 };
 
 const describe = (image, index, total) =>
@@ -99,7 +100,8 @@ function Lightbox({ images, startAt, onClose }) {
 }
 
 // The photos of one post: a grid in the card, and a lightbox for all of them
-export default function PhotoGallery({ images }) {
+// className places the gallery (the feed runs it edge to edge on phones)
+export default function PhotoGallery({ images, className = "" }) {
   const [openAt, setOpenAt] = useState(null);
   if (!images.length) return null;
 
@@ -111,7 +113,7 @@ export default function PhotoGallery({ images }) {
   // single photo, `absolute inset-0` for grid tiles. Putting both on one
   // element lets `relative` win and squashes the tile to zero height.
   const tileButton =
-    "block w-full overflow-hidden bg-slate-100 dark:bg-slate-800 cursor-zoom-in group/image focus-visible:outline-2 focus-visible:outline-rose-500";
+    "block w-full overflow-hidden bg-slate-200 dark:bg-tray cursor-zoom-in group/image focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-safelight";
 
   return (
     <>
@@ -119,7 +121,7 @@ export default function PhotoGallery({ images }) {
         <button
           type="button"
           onClick={() => setOpenAt(0)}
-          className={`${tileButton} relative rounded-2xl mb-4 border border-slate-200/60 dark:border-slate-800 shadow-xs`}
+          className={`${tileButton} relative ${className}`}
           style={{ backgroundColor: images[0].color }}
           title="Click to enlarge"
           aria-label="Enlarge photo"
@@ -131,17 +133,18 @@ export default function PhotoGallery({ images }) {
             width={images[0].width || 800}
             height={images[0].height || 450}
             sizes="(max-width: 672px) 100vw, 672px"
-            className="w-full h-auto max-h-[560px] object-cover group-hover/image:scale-[1.01] transition-transform duration-300"
+            // Keeps its own shape, never taller than most of the screen
+            className="mx-auto w-full h-auto max-h-[70vh] object-contain"
           />
           <span className="absolute inset-0 flex items-end justify-end p-3 opacity-0 group-hover/image:opacity-100 transition-opacity duration-200">
-            <span className="p-2 rounded-xl bg-black/50 backdrop-blur-sm text-white shadow-lg">
+            <span className="p-2 rounded-full bg-black/60 text-white">
               <Maximize2 className="w-4 h-4" />
             </span>
           </span>
         </button>
       ) : (
         <ul
-          className={`grid gap-1.5 mb-4 rounded-2xl overflow-hidden border border-slate-200/60 dark:border-slate-800 ${LAYOUTS[shown.length].grid}`}
+          className={`grid gap-1 ${LAYOUTS[shown.length].grid} ${className}`}
           aria-label={`${total} photos`}
         >
           {shown.map((image, i) => (
@@ -162,10 +165,10 @@ export default function PhotoGallery({ images }) {
                   alt={describe(image, i, total)}
                   fill
                   sizes="(max-width: 672px) 50vw, 336px"
-                  className="object-cover group-hover/image:scale-[1.03] transition-transform duration-300"
+                  className="object-cover"
                 />
                 {i === shown.length - 1 && hidden > 0 && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-white text-2xl font-extrabold">
+                  <span className="display absolute inset-0 flex items-center justify-center bg-black/60 text-4xl text-white">
                     +{hidden}
                   </span>
                 )}

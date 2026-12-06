@@ -2,6 +2,7 @@ import Post from "@/../models/Post";
 import User from "@/../models/User";
 import { getAuthUser, isValidId, jsonError } from "@/../lib/apiAuth";
 import withCommentCounts from "@/../lib/withCommentCounts";
+import { feedFilter } from "@/../lib/feedFilter";
 
 const MAX_LIMIT = 20;
 
@@ -20,6 +21,10 @@ export async function GET(req) {
     const before = searchParams.get("before");
     const beforeId = searchParams.get("beforeId");
 
+    // Kind and tag narrow the feed; unknown values are refused
+    const narrowed = feedFilter(searchParams.get("kind"), searchParams.get("tag"));
+    if (!narrowed) return jsonError("Invalid filter", 400);
+
     let filter = {};
     if (before !== null || beforeId !== null) {
       const date = new Date(before ?? "");
@@ -36,7 +41,7 @@ export async function GET(req) {
     }
 
     // One extra post shows whether another page exists
-    const found = await Post.find(filter)
+    const found = await Post.find({ $and: [narrowed, filter] })
       .populate({ path: "user", select: "name role", model: User })
       .sort({ createdAt: -1, _id: -1 })
       .limit(limit + 1)
