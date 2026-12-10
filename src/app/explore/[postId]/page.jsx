@@ -70,6 +70,18 @@ export default function ShowPosts({ params }) {
 
   const { status, post } = result;
 
+  // The layout can only say "Post"; once it's loaded, name the tab after it
+  useEffect(() => {
+    if (status !== "ready" || !post) return;
+    const text = (post.title || post.post || "").split(/\s+/).filter(Boolean).join(" ");
+    const name = text
+      ? text.length > 60
+        ? `${text.slice(0, 57).trimEnd()}…`
+        : text
+      : `Post by ${post.user?.name || "someone"}`;
+    document.title = `${name} · Takusa Verse`;
+  }, [status, post]);
+
   if (status === "notFound") {
     return (
       <StatusCard
