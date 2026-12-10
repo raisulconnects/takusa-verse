@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { LogoHorizontal } from "@/components/site/logo";
 
 export default function Footer() {
   return (
     <footer className="border-t border-slate-200/80 dark:border-white/[0.06]">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-10 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="display text-2xl lowercase text-slate-900 dark:text-silver">takusa verse</p>
-          <p className="mt-1 text-sm text-slate-600 dark:text-fog">
+          <LogoHorizontal label="Takusa Verse" className="w-[150px]" />
+          <p className="mt-3 text-sm text-slate-600 dark:text-fog">
             A place for the photos, clips and stories behind a moment. Made by Raisul Tanna.
           </p>
         </div>

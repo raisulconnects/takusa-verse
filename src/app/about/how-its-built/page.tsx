@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "How Takusa Verse is built",
+  title: "How it's built",
   description:
     "The stack and the main pieces behind Takusa Verse: uploads, photo details, clean-up, safety and the Darkroom design.",
+  alternates: { canonical: "/about/how-its-built" },
 };
 
 const STACK = [

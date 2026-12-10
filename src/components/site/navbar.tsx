@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
+import { LogoCompact } from "@/components/site/logo";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { LogOut, Moon, Sun } from "lucide-react";
@@ -15,13 +16,10 @@ function Wordmark({ href }: { href: string }) {
     <Link
       href={href}
       aria-label="Takusa Verse home"
-      className="group flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-safelight"
+      className="shrink-0 rounded-sm transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-safelight"
     >
-      <span
-        aria-hidden
-        className="size-2.5 rounded-full bg-safelight shadow-[0_0_10px_3px_rgb(192_57_43/0.55)] transition-shadow group-hover:shadow-[0_0_16px_5px_rgb(192_57_43/0.7)]"
-      />
-      <span className="display text-[1.7rem] lowercase text-slate-900 dark:text-silver">takusa</span>
+      {/* The full logo was too big here: the symbol and "takusa" only */}
+      <LogoCompact className="w-[108px]" />
     </Link>
   );
 }
