@@ -1,198 +1,138 @@
-# Takusa Blog
+<div align="center">
 
-A modern, full-stack blogging platform built with Next.js 15, featuring user authentication, post management, commenting, and real-time interactions. Designed with a clean, minimal interface using Tailwind CSS.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-on-dark.svg">
+  <img src="docs/images/logo.svg" alt="Takusa Verse" width="320">
+</picture>
 
-## Tech Stack
+**The photos, and the story behind them.**
 
-**Frontend**
+A place to share a moment the way you remember it: the photos, a clip, and the story behind it.
 
-- Next.js 15 (App Router)
-- React 19
-- Tailwind CSS 4
-- SWR for data fetching and caching
-- Lucide React for icons
+[Live site](https://takusa-verse.vercel.app) · [Design](docs/redesign-plan.md) · [Reference](docs/reference.md)
 
-**Backend**
+![Next.js 15](https://img.shields.io/badge/Next.js-15-000?logo=nextdotjs) ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white) ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47a248?logo=mongodb&logoColor=white)
 
-- Next.js API Routes
-- MongoDB with Mongoose ODM
-- NextAuth.js for authentication (JWT strategy)
-- bcrypt for password hashing
+</div>
 
-**Services**
+![The landing page: a corridor of photos under the headline "The photos, and the story behind them."](docs/images/landing.jpg)
 
-- Cloudinary for image storage and management
+## About
+
+Takusa Verse started as a blog and is becoming a photography community. Writing stays: a post can be photos, a short clip, or a story.
+
+The design is called **Darkroom**: the warm, dim room under a red safelight, contact sheets with frame numbers, grease-pencil circles around the picks, and camera settings set like the printing along a film's edge. The photos are always the brightest thing on the page. See [the design plan](docs/redesign-plan.md).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/explore-dark.jpg" alt="Explore in the dark theme: filters for photos, stories and clips, the composer, and a three-photo post with its camera details"></td>
+    <td width="50%"><img src="docs/images/explore-light.jpg" alt="The same Explore page in the light theme"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Explore, dark theme</sub></td>
+    <td align="center"><sub>Light theme</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/viewer.jpg" alt="The photo viewer: a coverflow with the selected photo in the middle, its caption and camera settings below"></td>
+    <td width="50%"><img src="docs/images/post.jpg" alt="A post page with its photos, title, tags and comments"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The photo viewer, with each photo's camera settings</sub></td>
+    <td align="center"><sub>A post and its comments</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots use test posts with stand-in photos from Unsplash, via Picsum.</sub>
 
 ## Features
 
-### Authentication & User Management
+- **Photo posts** of up to 10 photos with alt text. The camera, lens, aperture, shutter speed and ISO are read from each photo when it's uploaded.
+- **Clips:** a video per post, with play, volume and fullscreen controls in the feed. The volume you choose is remembered.
+- **Stories:** text posts with an optional title.
+- **Explore:** filter by photos, stories, clips or a tag, with more posts loading as you scroll.
+- **Photo viewer:** a full-screen coverflow. Drag, swipe, use the arrow keys, or click a side photo to bring it to the centre.
+- **Tags, likes and comments,** with instant updates.
+- **Accounts:** email and password, with rate limits on logins, sign-ups and uploads. Explore, posts and profiles are for members only.
+- **Light and dark themes,** reduced motion respected, and pages that work on phones.
+- **SEO:** titles and descriptions per page, share cards, `robots.txt`, a sitemap and structured data.
 
-- User registration and login with secure password hashing
-- Session management with NextAuth.js
-- Protected routes via middleware
-- User profiles with post history
-- Role-based access control (admin/user)
+## Tech stack
 
-### Post Management
+| | |
+|---|---|
+| Framework | Next.js 15 (App Router, Turbopack), React 19, TypeScript alongside JavaScript |
+| Styling | Tailwind CSS 4, Archivo (one variable font in several widths), Motion for React |
+| Data | MongoDB with Mongoose, SWR |
+| Auth | NextAuth.js (JWT), bcrypt |
+| Media | Cloudinary (direct signed uploads), Video.js 10 |
+| Hosting | Vercel, Vercel Analytics |
 
-- Create posts with optional titles
-- Edit and delete posts (author-only)
-- Image uploads with Cloudinary integration
-- Like/unlike functionality with optimistic UI updates
-- Real-time feed updates
-- Individual post pages with dynamic routing
+Three components come from [21st.dev](https://21st.dev), all by ruixen.ui, restyled for the site and credited in their files: [Image Stream Hero](https://21st.dev/@ruixen.ui/components/image-stream-hero), [HoverPlayCard](https://21st.dev/@ruixen.ui/components/hover-play-card) and [Coverflow Carousel](https://21st.dev/@ruixen.ui/components/coverflow-carousel).
 
-### Comment System
+## Getting started
 
-- Add comments to posts
-- View all comments with user information
-- Real-time comment updates
-- Comment deletion functionality
-
-### User Experience
-
-- Responsive design for mobile and desktop
-- Optimistic UI updates for instant feedback
-- Time-ago formatting for timestamps
-- Loading states and error handling
-- Clean, modern UI with pink-themed design
-
-## Project Structure
-
-```
-takusa-verse/
-├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── auth/[...nextauth]/    # NextAuth configuration
-│   │   │   ├── posts/                  # Post CRUD operations
-│   │   │   ├── comments/               # Comment management
-│   │   │   └── profilepost/            # User-specific posts
-│   │   ├── Components/
-│   │   │   ├── Post.jsx                # Post display component
-│   │   │   ├── PostBox.jsx             # Post creation form
-│   │   │   ├── CommentSection.jsx      # Comment interface
-│   │   │   ├── Navbar.jsx              # Navigation bar
-│   │   │   └── Footer.jsx              # Footer component
-│   │   ├── Providers/
-│   │   │   ├── SessionProvider.jsx     # NextAuth session context
-│   │   │   └── FeedProvider.jsx        # Feed state management
-│   │   ├── public-feed/                # Main feed page
-│   │   ├── profile/                    # User profile page
-│   │   ├── login/                      # Login page
-│   │   ├── register/                   # Registration page
-│   │   └── about/                      # About page
-│   └── middleware.js                   # Route protection logic
-├── models/
-│   ├── User.js                         # User schema
-│   ├── Post.js                         # Post schema
-│   └── Comment.js                      # Comment schema
-└── lib/
-    ├── connectDB.js                    # MongoDB connection handler
-    ├── authOptions.js                  # NextAuth configuration
-    ├── timeAgo.js                      # Time formatting utility
-    └── getBaseUrl.js                   # Environment-aware URL helper
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- MongoDB database (local or Atlas)
-- Cloudinary account (for image uploads)
-
-### Installation
-
-1. Clone the repository
+You need Node.js 18.18 or later, MongoDB (local or Atlas) and a Cloudinary account.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/raisulconnects/takusa-verse.git
 cd takusa-verse
-```
-
-2. Install dependencies
-
-```bash
 npm install
 ```
 
-3. Set up environment variables
-   Create a `.env.local` file in the root directory:
+Create `.env.local` in the project root:
 
 ```env
-MONGODB_URI=your_mongodb_connection_string
-NEXTAUTH_SECRET=your_secret_key
+MONGODB_URI=mongodb://127.0.0.1:27017/takusa
+NEXTAUTH_SECRET=a_long_random_string
 NEXTAUTH_URL=http://localhost:3000
+
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+# Optional: the public address for canonical links, the sitemap and share
+# cards. Defaults to https://takusa-verse.vercel.app
+NEXT_PUBLIC_SITE_URL=
 ```
 
-4. Run the development server
+Then run `npm run dev` and open http://localhost:3000.
 
-```bash
-npm run dev
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Type check |
+
+## Project structure
+
+```
+src/
+  app/              Pages, API routes, metadata, robots.txt, sitemap
+  components/
+    landing/        Landing page sections
+    feed/           Feed, post, filters, clip player
+    site/           Navbar, footer, logo
+    ui/             Avatar, coverflow carousel, 21st components
+    darkroom/       Grease-pencil circle, film-edge helpers
+    videojs/        Video.js player and skin
+  middleware.js     Members-only routes
+models/             User, Post, Comment, RateLimit
+lib/                Database, auth, Cloudinary, limits, rate limits
+scripts/            One-off database scripts
+docs/               Design, data decisions and reference
 ```
 
-The application will be available at `http://localhost:3000`
+## Docs
 
-## API Endpoints
-
-### Authentication
-
-- `POST /api/auth/[...nextauth]` - NextAuth authentication handlers
-
-### Posts
-
-- `GET /api/posts` - Fetch all posts
-- `POST /api/posts` - Create a new post
-- `GET /api/posts/[id]` - Get a single post
-- `PUT /api/posts/[id]` - Update post (like/unlike)
-- `PUT /api/posts/edit/[id]` - Edit post content
-- `DELETE /api/posts/[id]` - Delete a post
-
-### Comments
-
-- `GET /api/comments?postId=[id]` - Get comments for a post
-- `POST /api/comments` - Create a new comment
-- `DELETE /api/comments/[id]` - Delete a comment
-
-### Profile
-
-- `GET /api/profilepost/[userId]` - Get posts by user ID
-
-## Route Protection
-
-The application uses Next.js middleware to protect routes:
-
-- `/public-feed` - Requires authentication
-- `/profile` - Requires authentication
-- `/login` and `/register` - Redirects authenticated users to feed
-
-## Database Models
-
-### User
-
-- `name` (String, required)
-- `email` (String, required, unique)
-- `password` (String, required, hashed)
-- `role` (String)
-
-### Post
-
-- `user` (ObjectId, ref: User)
-- `title` (String, optional)
-- `post` (String, required)
-- `likes` (Array of user IDs)
-- `imageUrl` (String, optional)
-- `comments` (Array of Comment ObjectIds)
-- `createdAt` / `updatedAt` (timestamps)
-
-### Comment
-
-- `userId` (ObjectId, ref: User)
-- `comment` (String, required)
-- `postId` (ObjectId, ref: Post)
-- `createdAt` / `updatedAt` (timestamps)
+- [Design plan](docs/redesign-plan.md): the Darkroom design, its tokens and progress.
+- [Reference](docs/reference.md): API routes, data models, limits and scripts.
+- [Photo data](docs/photo-data-decision.md): how photo posts are stored.
+- [Cloudinary and the migration](docs/cloudinary-and-migration.md): uploads, deletes, and running scripts against production.
 
 ## Deployment
 
-The application is configured for deployment on Vercel. Ensure all environment variables are set in your Vercel project settings before deploying.
+Deployed on Vercel from `main`. Set the environment variables above in the Vercel project settings, with `NEXTAUTH_URL` set to the public address. Set `NEXT_PUBLIC_SITE_URL` if the site moves to its own domain.
