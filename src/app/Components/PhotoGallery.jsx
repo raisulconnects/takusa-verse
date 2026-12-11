@@ -8,13 +8,13 @@ import { ArrowUpRight, X } from "lucide-react";
 import { CoverflowCarousel } from "@/components/ui/coverflow-carousel";
 import Modal from "./Modal";
 
-const SHOWN = 4; // photos shown in the card; the rest are in the viewer
+const SHOWN = 4; // photos shown in the post; the rest are in the viewer
 
 // Tall photos are shown at most 4:5 (width:height) in the feed
 const TALLEST = 4 / 5;
 
 // Grid layout and per-tile classes for 2, 3 and 4+ photos. Each keeps the
-// whole grid under about 450px tall in a 672px column.
+// whole grid under about 520px tall in the feed's 768px column.
 const LAYOUTS = {
   2: { grid: "grid-cols-2", tiles: ["aspect-square", "aspect-square"] },
   3: { grid: "grid-cols-3", tiles: Array(3).fill("aspect-[3/4]") },
@@ -169,7 +169,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
           <button
             type="button"
             onClick={() => setOpenAt(0)}
-            className={`block w-full cursor-zoom-in overflow-hidden rounded-md ${focusRing}`}
+            className={`block w-full cursor-pointer overflow-hidden rounded-[3px] ${focusRing}`}
             style={{ backgroundColor: image.color }}
             aria-label="Open photo"
           >
@@ -179,7 +179,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
               width={w}
               height={h}
               quality={85}
-              sizes="(max-width: 672px) 100vw, 672px"
+              sizes="(max-width: 768px) 100vw, 768px"
               className={known ? "block h-auto w-full" : "block h-auto max-h-[75vh] w-auto max-w-full"}
             />
           </button>
@@ -189,7 +189,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
   } else {
     gallery = (
       <ul
-        className={`grid gap-1 overflow-hidden rounded-md ${LAYOUTS[shown.length].grid} ${className}`}
+        className={`grid gap-1 overflow-hidden rounded-[3px] ${LAYOUTS[shown.length].grid} ${className}`}
         aria-label={`${total} photos`}
       >
         {shown.map((image, i) => (
@@ -197,7 +197,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
             <button
               type="button"
               onClick={() => setOpenAt(i)}
-              className={`absolute inset-0 block h-full w-full cursor-zoom-in overflow-hidden bg-slate-200 dark:bg-tray focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-safelight`}
+              className={`absolute inset-0 block h-full w-full cursor-pointer overflow-hidden bg-slate-200 dark:bg-tray focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-safelight`}
               style={{ backgroundColor: image.color }}
               aria-label={
                 i === shown.length - 1 && hidden > 0
@@ -209,7 +209,7 @@ export default function PhotoGallery({ images, className = "", caption = "", cre
                 src={image.url}
                 alt={describe(image, i, total)}
                 fill
-                sizes="(max-width: 672px) 50vw, 336px"
+                sizes="(max-width: 768px) 50vw, 384px"
                 className="object-cover"
               />
               {i === shown.length - 1 && hidden > 0 && (

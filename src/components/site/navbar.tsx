@@ -7,8 +7,9 @@ import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { LogOut, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/app/Providers/ThemeProvider";
+import { PillNav } from "@/components/site/pill-nav";
+import { PhoneMenu } from "@/components/site/phone-menu";
 import { getBaseUrl } from "../../../lib/getBaseUrl";
-import { cn } from "@/lib/utils";
 
 // The wordmark: a small safelight lamp beside the name
 function Wordmark({ href }: { href: string }) {
@@ -24,24 +25,44 @@ function Wordmark({ href }: { href: string }) {
   );
 }
 
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+// The current page's link: an exact match, or a page under it
+const isCurrent = (pathname: string, href: string) =>
+  pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+
+type NavItem = { label: string; href: string };
+
+// The current item's href, or "" on pages outside the menu
+const currentHref = (pathname: string, items: NavItem[]) =>
+  items.find((item) => isCurrent(pathname, item.href))?.href ?? "";
+
+// Wider screens: the links, a red fill rising through one as you hover it
+// and a small red dot under the current page
+// The colours come from CSS, which knows the theme before the first paint
+// (the theme in React state is only read after the page loads)
+function MainNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
-  const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "relative whitespace-nowrap rounded-sm px-1 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight",
-        // The active page is underlined in safelight red
-        "after:absolute after:inset-x-1 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-safelight after:transition-opacity",
-        active
-          ? "text-slate-900 after:opacity-100 dark:text-silver"
-          : "text-slate-600 after:opacity-0 hover:text-slate-900 dark:text-fog dark:hover:text-silver",
-      )}
-    >
-      {children}
-    </Link>
+    <PillNav
+      items={items}
+      activeHref={currentHref(pathname, items)}
+      linkComponent={Link}
+      collapse="never"
+      surface="none"
+      itemStyle="plain"
+      hoverEffect="fill"
+      indicator="dot"
+      highlightColor="#c0392b"
+      highlightTextColor="#ffffff"
+      size="md"
+      className="[--nav-ink:#1b1512] dark:[--nav-ink:#e6dfd4]"
+      style={
+        {
+          "--pn-strong": "var(--nav-ink)",
+          "--pn-text": "color-mix(in srgb, var(--nav-ink) 64%, transparent)",
+          "--pn-ring": "#c0392b",
+        } as React.CSSProperties
+      }
+    />
   );
 }
 
@@ -67,33 +88,28 @@ export default function Navbar() {
   const pathname = usePathname();
   const loggedIn = status === "authenticated";
   const userName = session?.user?.name || "You";
+  const logOut = () => signOut({ callbackUrl: `${getBaseUrl()}/` });
+
+  const navItems: NavItem[] | null = loggedIn
+    ? [
+        { label: "Explore", href: "/explore" },
+        { label: "Profile", href: "/profile" },
+        { label: "About", href: "/about" },
+      ]
+    : status === "unauthenticated"
+      ? [
+          { label: "About", href: "/about" },
+          { label: "Log in", href: "/login" },
+        ]
+      : null; // still checking the session
 
   return (
     <header className="sticky top-0 z-50 h-16 border-b border-slate-200/80 bg-baryta/90 backdrop-blur-md dark:border-white/[0.06] dark:bg-umber/90">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-5 sm:gap-4 sm:px-6">
         <Wordmark href={loggedIn ? "/explore" : "/"} />
 
-        <nav aria-label="Main" className="flex items-center gap-3 sm:gap-6">
-          {loggedIn ? (
-            <>
-              <NavLink href="/explore">Explore</NavLink>
-              <NavLink href="/profile">Profile</NavLink>
-              <span className="hidden sm:contents">
-                <NavLink href="/about">About</NavLink>
-              </span>
-            </>
-          ) : (
-            status === "unauthenticated" && (
-              <>
-                {/* On phones About lives in the footer, to keep the header on one line */}
-                <span className="hidden sm:contents">
-                  <NavLink href="/about">About</NavLink>
-                </span>
-                <NavLink href="/login">Log in</NavLink>
-              </>
-            )
-          )}
-        </nav>
+        {/* Phones get these links from the menu button instead */}
+        <div className="hidden min-w-0 sm:block">{navItems && <MainNav items={navItems} />}</div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
@@ -112,14 +128,14 @@ export default function Navbar() {
                   className="size-9 text-xs"
                 />
               </Link>
+              {/* On phones, log out is in the menu */}
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: `${getBaseUrl()}/` })}
-                className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-safelight dark:text-fog dark:hover:bg-tray dark:hover:text-silver"
+                onClick={logOut}
+                className="hidden items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-safelight sm:flex dark:text-fog dark:hover:bg-tray dark:hover:text-silver"
               >
                 <LogOut className="size-4" aria-hidden />
-                <span className="hidden sm:inline">Log out</span>
-                <span className="sr-only sm:hidden">Log out</span>
+                Log out
               </button>
             </>
           )}
@@ -130,6 +146,30 @@ export default function Navbar() {
             >
               Start sharing
             </Link>
+          )}
+          {navItems && (
+            <PhoneMenu
+              className="sm:hidden"
+              items={navItems}
+              activeHref={currentHref(pathname, navItems)}
+              footer={
+                loggedIn && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="film-edge min-w-0 truncate text-sm text-slate-500 dark:text-fog">
+                      Signed in as {userName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={logOut}
+                      className="flex shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-safelight focus-visible:outline-2 focus-visible:outline-safelight dark:text-silver"
+                    >
+                      <LogOut className="size-4" aria-hidden />
+                      Log out
+                    </button>
+                  </div>
+                )
+              }
+            />
           )}
         </div>
       </div>

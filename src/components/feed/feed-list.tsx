@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ErrorNotice from "@/app/Components/ErrorNotice";
 import { useFeedProvider } from "@/app/Providers/FeedProvider";
 import apiRequest from "@/../lib/apiRequest";
+import { Develop } from "@/components/ui/develop";
 import { FeedPost } from "./feed-post";
 import type { FeedPostData } from "./post-kind";
 import type { FeedKind } from "./feed-filters";
@@ -108,18 +109,22 @@ export function FeedList({ kind, tag }: { kind: FeedKind; tag: string | null }) 
 
   return (
     <div>
+      {/* Each post develops as it scrolls into view */}
       {posts.map((post) => (
-        <FeedPost key={post._id} post={post} />
+        <Develop key={post._id}>
+          <FeedPost post={post} />
+        </Develop>
       ))}
 
-      <div ref={loaderRef} aria-live="polite" className="pb-8">
+      <div ref={loaderRef} aria-live="polite" className="pt-2 pb-8">
         {loading && (
-          <div aria-label="Loading posts" role="status" className="space-y-5">
+          <div aria-label="Loading posts" role="status">
             {/* Blank frames waiting to be developed */}
             {[0, 1].map((i) => (
-              <div key={i} className="rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] dark:border-white/10 dark:bg-tray p-4 motion-safe:animate-pulse sm:p-5">
-                <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
-                <div className="aspect-[3/2] rounded-md bg-slate-200 dark:bg-white/[0.06]" />
+              <div key={i} className="border-b border-slate-200 py-10 motion-safe:animate-pulse sm:py-12 dark:border-white/[0.08]">
+                <div className="mb-5 h-4 w-48 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
+                <div className="aspect-[3/2] rounded-[3px] bg-slate-200 dark:bg-white/[0.06]" />
+                <div className="mt-6 h-9 w-2/3 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
               </div>
             ))}
           </div>
@@ -159,7 +164,7 @@ export function FeedList({ kind, tag }: { kind: FeedKind; tag: string | null }) 
         )}
 
         {!hasMore && !error && posts.length > 0 && (
-          <p className="film-edge border-t border-dashed border-slate-300 pt-6 text-center text-sm text-slate-500 dark:border-white/15 dark:text-fog">
+          <p className="film-edge pt-8 text-center text-sm text-slate-500 dark:text-fog">
             ▸ That&apos;s the end of the roll.
           </p>
         )}
