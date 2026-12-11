@@ -35,21 +35,25 @@ export function FeaturedStrip({
   onOpen: (index: number) => void;
   className?: string;
 }) {
-  const [lifted, setLifted] = useState<number | null>(null);
+  // Pointer and keyboard each lift a print; the pointer wins
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
   const [ringed, setRinged] = useState<number | null>(null); // keyboard focus
   const [entered, setEntered] = useState(false);
   const reduceMotion = useReducedMotion();
   if (!prints.length) return null;
 
   const middle = Math.floor(prints.length / 2);
+  const lifted = hovered ?? focused;
 
   return (
     <div className={className}>
       {/* From tablets up: prints fanned out in 3D, overlapping, the middle
           one highest. The one under the pointer (or focus) rises a little. */}
-      {/* Tall enough for a raised print; clipped only along the bottom, where
-          the prints slide in from */}
-      <div className="relative hidden h-[330px] [clip-path:inset(-100px_-100px_0_-100px)] md:block">
+      {/* Tall enough for a raised print. Clipped at the sides, so a wide fan
+          can't make the page scroll sideways, and along the bottom, where the
+          prints slide in from; open at the top for a raised print's shadow. */}
+      <div className="relative hidden h-[330px] overflow-x-clip [clip-path:inset(-100px_0_0_0)] md:block">
         <ul aria-hidden className="pointer-events-none flex h-full items-end justify-center -space-x-40 pb-1 lg:-space-x-44" style={{ perspective: "2400px" }}>
           {prints.map((print, index) => {
             const stagger = 70 - Math.abs(index - middle) * 18;
@@ -84,35 +88,36 @@ export function FeaturedStrip({
           })}
         </ul>
 
-        {/* What you point at and click: one fixed slice per print, lined up
-            with it. They don't move when a print rises, so the hover can't
-            jump to the print behind and back. */}
+        {/* What you point at and click: one fixed slice per print, over the
+            part of it that shows. They don't move when a print rises, so the
+            hover can't jump to the print behind and back. A tilted print
+            shows about 14-15rem wide and the one to its left covers its left
+            part, so each slice sits 3rem right of the print's centre. */}
         <ul className="absolute inset-0">
           {prints.map((print, index) => (
             <li
               key={print.id}
-              // The outer slices reach out to the edges of the tilted prints
-              className="absolute inset-y-0 [--step:8rem] left-[calc(50%+var(--slot)*var(--step)-var(--step)/2-var(--out-l))] w-[calc(var(--step)+var(--out-l)+var(--out-r))] lg:[--step:9rem]"
+              // The first slice reaches out to the left edge of the front print
+              className="absolute inset-y-0 [--step:8rem] left-[calc(50%+var(--slot)*var(--step)-var(--step)/2+3rem-var(--out-l))] w-[calc(var(--step)+var(--out-l))] lg:[--step:9rem]"
               style={
                 {
                   "--slot": index - (prints.length - 1) / 2,
-                  "--out-l": index === 0 ? "3rem" : "0rem",
-                  "--out-r": index === prints.length - 1 ? "3rem" : "0rem",
+                  "--out-l": index === 0 ? "6rem" : "0rem",
                 } as CSSProperties
               }
             >
               <button
                 type="button"
                 onClick={() => onOpen(index)}
-                onPointerEnter={() => setLifted(index)}
-                onPointerLeave={() => setLifted((current) => (current === index ? null : current))}
+                onPointerEnter={() => setHovered(index)}
+                onPointerLeave={() => setHovered((current) => (current === index ? null : current))}
                 onFocus={(e) => {
-                  setLifted(index);
+                  setFocused(index);
                   if (e.currentTarget.matches(":focus-visible")) setRinged(index);
                 }}
                 onBlur={() => {
-                  setLifted(null);
-                  setRinged(null);
+                  setFocused((current) => (current === index ? null : current));
+                  setRinged((current) => (current === index ? null : current));
                 }}
                 aria-label={`Open ${print.title || print.alt}`}
                 className="block h-full w-full cursor-pointer outline-none"
