@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Heart, MessageCircle, MoreHorizontal } from "lucide-react";
+import { ArrowRight, Heart, MessageCircle, MoreHorizontal } from "lucide-react";
 import dynamic from "next/dynamic";
 import PhotoGallery from "@/app/Components/PhotoGallery";
 import ErrorNotice from "@/app/Components/ErrorNotice";
@@ -29,17 +29,19 @@ type SessionUser = { id?: string; role?: string };
 // In the feed a long story shows its first lines, then a link to the rest
 const STORY_PREVIEW = 360;
 const STORY_LINES = 5;
+const DROP_CAP_MIN = 160; // characters
 
-// Paper, the same as the stories on the home page
-const paper =
-  "rounded-md bg-[#efe7da] text-umber shadow-[0_0_0_1px_rgb(70_50_30/0.08)] dark:bg-[#d4cabb] dark:shadow-none";
+// Body text, set for reading
+const prose = "max-w-prose whitespace-pre-line break-words leading-[1.75] text-slate-700 dark:text-slate-300";
 
 const quietButton =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight";
 
 /**
- * One post, drawn by what it is: photos as prints, a clip on a strip of
- * film, a short note on a slip of paper, a story on a page.
+ * One post, set like a page of a photo magazine: no box around it, photos
+ * large, titles in the display type, a short note as a pull quote, a story
+ * as a short article with a drop cap. A byline printed like a film's edge
+ * above, likes, comments and tags on one quiet line below.
  * `full` is the post's own page: the whole story, and no link to itself.
  */
 export function FeedPost({
@@ -217,19 +219,20 @@ export function FeedPost({
   // "Name · 2 hours ago", under a photo in the full-screen viewer
   const credit = `${post.user?.name || "Someone"} · ${timeAgo(post.createdAt)}`;
 
-  // Title and text under photos or a clip, like a caption under a print
+  // Title and text under photos or a clip, like a caption under a print in
+  // a magazine: the title large in the display type, the text after it
   const caption =
     isEditing ? (
-      <div className="mt-4">{editor}</div>
+      <div className="mt-6">{editor}</div>
     ) : post.title || savedText ? (
-      <div className="mt-4">
+      <div className="mt-6">
         {post.title && (
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-silver">{post.title}</h2>
+          <h2 className="display text-4xl text-slate-900 sm:text-5xl dark:text-silver">
+            {full ? post.title : <TitleLink href={href}>{post.title}</TitleLink>}
+          </h2>
         )}
         {savedText && (
-          <p className="mt-1 whitespace-pre-line break-words leading-relaxed text-slate-700 dark:text-slate-300">
-            {savedText}
-          </p>
+          <p className={cn(prose, post.title && "mt-3")}>{savedText}</p>
         )}
       </div>
     ) : null;
@@ -242,9 +245,8 @@ export function FeedPost({
       <>
         <PhotoGallery images={images} caption={post.title || savedText} credit={credit} />
         {(count > 1 || camera) && (
-          <p className="film-edge mt-2 text-xs text-amber-600 dark:text-amber-400/80">
-            {count > 1 && <span>▸ {count} photos</span>}
-            {count > 1 && camera && <span aria-hidden>&ensp;&ensp;</span>}
+          <p className="film-edge mt-2.5 flex flex-wrap gap-x-4 text-xs text-slate-500 dark:text-fog">
+            {count > 1 && <span className="text-safelight/90">▸ {count} photos</span>}
             {camera && <span>{camera}</span>}
           </p>
         )}
@@ -260,7 +262,7 @@ export function FeedPost({
         {images.length > 0 && (
           <PhotoGallery images={images} className="mb-1" caption={post.title || savedText} credit={credit} />
         )}
-        <div className="overflow-hidden rounded-md bg-black">
+        <div className="overflow-hidden rounded-[3px] bg-black">
           {/* The post's own page gets every control; the feed a slim bar */}
           <ClipPlayer src={src} poster={videoPoster(src)} label={label} variant={full ? "full" : "feed"} />
         </div>
@@ -270,58 +272,65 @@ export function FeedPost({
   } else if (isEditing) {
     body = editor;
   } else if (kind === "note") {
-    // A slip of paper, tilted a little; which way depends on the post
-    const tilt = parseInt(post._id.slice(-1), 16) % 2 ? "rotate-[0.7deg]" : "-rotate-[0.7deg]";
+    // A short note is set like a pull quote
     body = (
-      <div>
-        <p
-          className={cn(
-            paper,
-            tilt,
-            "display inline-block max-w-full whitespace-pre-line break-words px-6 py-5 text-3xl sm:text-4xl",
-          )}
-        >
+      <blockquote className="border-l-2 border-safelight pl-5 sm:pl-7">
+        <p className="display whitespace-pre-line break-words text-3xl text-slate-900 sm:text-[2.6rem] dark:text-silver">
           {savedText}
         </p>
-      </div>
+      </blockquote>
     );
   } else {
-    // Long by length, or by lines (a short poem can still be cut off)
+    // A story reads like a short article: a headline, then the text with a
+    // drop cap. Long by length, or by lines (a short poem can still be cut off).
     const long =
       !full && (savedText.length > STORY_PREVIEW || savedText.split("\n").length > STORY_LINES);
-    const page = (
-      <>
-        {post.title && <h2 className="display text-4xl text-umber sm:text-5xl">{post.title}</h2>}
-        {savedText && (
-          <p
-            className={cn(
-              "whitespace-pre-line break-words text-base leading-[1.75] text-slate-700 sm:text-[1.05rem]",
-              post.title && "mt-5",
-              long && "line-clamp-6",
-            )}
-          >
-            {savedText}
-          </p>
-        )}
-        {long && (
-          <span className="mt-4 inline-block text-sm font-semibold text-safelight underline underline-offset-4">
-            Read the story
-          </span>
-        )}
-      </>
-    );
-    body = full ? (
-      <div className={cn(paper, "px-6 py-8 sm:px-10 sm:py-10")}>{page}</div>
-    ) : (
-      <Link
-        href={href}
+    // A drop cap needs a few lines beside it; a one-liner doesn't get one
+    const dropCap = savedText.length >= DROP_CAP_MIN && /^[\p{L}\p{N}]/u.test(savedText);
+    const text = savedText && (
+      <p
         className={cn(
-          paper,
-          "block px-6 py-8 transition-colors hover:bg-[#f3ece1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:px-10 sm:py-10 dark:hover:bg-[#dcd3c5]",
+          prose,
+          "text-[1.075rem] sm:text-lg",
+          post.title && "mt-5",
+          // The first letter dropped, in the display type and safelight
+          // red; flow-root keeps it inside the paragraph
+          dropCap &&
+            "flow-root first-letter:float-left first-letter:mt-1 first-letter:mr-2.5 first-letter:text-[3.6em] first-letter:leading-[0.8] first-letter:font-extrabold first-letter:text-safelight first-letter:[font-stretch:62%]",
+          long && "line-clamp-6",
         )}
       >
-        {page}
-      </Link>
+        {savedText}
+      </p>
+    );
+    body = (
+      <>
+        {post.title && (
+          <h2 className="display text-5xl text-slate-900 sm:text-6xl dark:text-silver">
+            {full ? post.title : <TitleLink href={href}>{post.title}</TitleLink>}
+          </h2>
+        )}
+        {/* With no title to click, the text itself opens the story */}
+        {text && !full && !post.title ? (
+          <Link
+            href={href}
+            className={cn(quietButton, "block transition-opacity hover:opacity-80")}
+          >
+            {text}
+          </Link>
+        ) : (
+          text
+        )}
+        {long && (
+          <Link
+            href={href}
+            className={cn(quietButton, "mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-safelight hover:underline hover:underline-offset-4")}
+          >
+            Read the story
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        )}
+      </>
     );
   }
 
@@ -330,40 +339,39 @@ export function FeedPost({
   const likeWord = likes.length === 1 ? "like" : "likes";
   const comments = commentCount ?? 0;
   const commentWord = comments === 1 ? "comment" : "comments";
+  const action = cn(quietButton, "flex items-center gap-1.5 py-1 text-sm transition-colors");
 
   return (
-    <article className="mb-5 rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] p-4 sm:p-5 dark:border-white/10 dark:bg-tray">
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+    <article className={cn(!full && "border-b border-slate-200 py-10 sm:py-12 dark:border-white/[0.08]")}>
+      {/* The byline, printed along the edge: name, when */}
+      <header className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           {/* The picture repeats the name, so only the name is a link for
               screen readers; both open the profile */}
           {profileHref ? (
-            <Link href={profileHref} tabIndex={-1} aria-hidden className="shrink-0 rounded-md hover:opacity-85">
-              <Avatar name={name} src={post.user?.avatar?.url} colorKey={post.user?._id} />
+            <Link href={profileHref} tabIndex={-1} aria-hidden className="shrink-0 rounded-sm hover:opacity-85">
+              <Avatar name={name} src={post.user?.avatar?.url} colorKey={post.user?._id} px={56} className="size-7 text-[10px]" />
             </Link>
           ) : (
-            <Avatar name={name} colorKey={post.user?._id} />
+            <Avatar name={name} colorKey={post.user?._id} px={56} className="size-7 text-[10px]" />
           )}
-          <div className="min-w-0">
-            <p className="truncate text-sm">
-              {profileHref ? (
-                <Link
-                  href={profileHref}
-                  className={cn(quietButton, "font-semibold text-slate-900 hover:underline hover:underline-offset-4 dark:text-silver")}
-                >
-                  {name}
-                </Link>
-              ) : (
-                <span className="font-semibold text-slate-900 dark:text-silver">{name}</span>
-              )}
-              {post.user?.role === "admin" && (
-                <span className="film-edge ml-2 text-xs text-slate-500 dark:text-fog">admin</span>
-              )}
-            </p>
-            <time dateTime={post.createdAt} className="block text-xs text-slate-500 dark:text-fog">
+          <p className="flex min-w-0 items-baseline gap-2 text-sm">
+            {profileHref ? (
+              <Link
+                href={profileHref}
+                className={cn(quietButton, "truncate font-semibold text-slate-900 hover:underline hover:underline-offset-4 dark:text-silver")}
+              >
+                {name}
+              </Link>
+            ) : (
+              <span className="truncate font-semibold text-slate-900 dark:text-silver">{name}</span>
+            )}
+            {post.user?.role === "admin" && <span className="film-edge text-xs text-slate-500 dark:text-fog">admin</span>}
+            <span aria-hidden className="text-slate-400 dark:text-fog/70">·</span>
+            <time dateTime={post.createdAt} className="film-edge shrink-0 text-xs text-slate-500 dark:text-fog">
               {timeAgo(post.createdAt)}
             </time>
-          </div>
+          </p>
         </div>
         {(isOwner || isAdmin) && !isEditing && (
           <PostMenu
@@ -379,24 +387,10 @@ export function FeedPost({
 
       {body}
 
-      {post.tags && post.tags.length > 0 && (
-        <ul aria-label="Tags" className="mt-4 flex flex-wrap gap-x-3 gap-y-1">
-          {post.tags.map((tag) => (
-            <li key={tag}>
-              <Link
-                href={`/explore?tag=${encodeURIComponent(tag)}`}
-                className={cn(quietButton, "film-edge text-sm text-slate-600 hover:text-safelight dark:text-fog dark:hover:text-silver")}
-              >
-                #{tag}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <ErrorNotice message={actionError} className="mt-4" />
 
-      <footer className="mt-4 flex items-center gap-6 border-t border-[#ebe3d6] pt-3 dark:border-white/10">
+      {/* Likes, comments and tags on one quiet line */}
+      <footer className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
         <button
           type="button"
           onClick={handleLike}
@@ -404,35 +398,61 @@ export function FeedPost({
           aria-pressed={isLiked}
           aria-label={`Like, ${likes.length} ${likeWord}`}
           className={cn(
-            quietButton,
-            "flex items-center gap-1.5 py-1 text-sm transition-colors disabled:cursor-default",
+            action,
+            "disabled:cursor-default",
             isLiked ? "text-safelight" : "text-slate-600 hover:text-safelight dark:text-fog dark:hover:text-silver",
           )}
         >
-          <Heart aria-hidden className={cn("size-5", isLiked && "fill-current")} />
+          <Heart aria-hidden className={cn("size-[1.15rem]", isLiked && "fill-current")} />
           <span className="film-edge">{likes.length}</span>
         </button>
         {full ? (
           <a
             href="#comments"
-            className={cn(quietButton, "flex items-center gap-1.5 py-1 text-sm text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver")}
+            className={cn(action, "text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver")}
             aria-label={`${comments} ${commentWord}`}
           >
-            <MessageCircle aria-hidden className="size-5" />
+            <MessageCircle aria-hidden className="size-[1.15rem]" />
             <span className="film-edge">{comments}</span>
           </a>
         ) : (
           <Link
             href={href}
-            className={cn(quietButton, "flex items-center gap-1.5 py-1 text-sm text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver")}
+            className={cn(action, "text-slate-600 hover:text-slate-900 dark:text-fog dark:hover:text-silver")}
             aria-label={`${comments} ${commentWord}, open the post`}
           >
-            <MessageCircle aria-hidden className="size-5" />
+            <MessageCircle aria-hidden className="size-[1.15rem]" />
             <span className="film-edge">{comments}</span>
           </Link>
         )}
+        {post.tags && post.tags.length > 0 && (
+          <ul aria-label="Tags" className="flex flex-wrap gap-x-3 gap-y-1 sm:ml-auto">
+            {post.tags.map((tag) => (
+              <li key={tag}>
+                <Link
+                  href={`/explore?tag=${encodeURIComponent(tag)}`}
+                  className={cn(quietButton, "film-edge text-sm text-slate-500 hover:text-safelight dark:text-fog dark:hover:text-silver")}
+                >
+                  #{tag}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </footer>
     </article>
+  );
+}
+
+// A headline that opens the post, underlined on hover
+function TitleLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-sm decoration-safelight decoration-2 underline-offset-[0.12em] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-safelight"
+    >
+      {children}
+    </Link>
   );
 }
 

@@ -66,7 +66,7 @@ export function PhotoGrid({
               type="button"
               onClick={() => onOpen(index)}
               aria-label={`Open ${photo.title || photo.alt}${photo.count > 1 ? `, ${photo.count} photos` : ""}`}
-              className={cn("relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-[3px]", focusRing)}
+              className={cn("relative block aspect-square w-full cursor-pointer overflow-hidden rounded-[3px]", focusRing)}
               style={{ backgroundColor: photo.color }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- a sized Cloudinary copy is passed in */}
