@@ -50,10 +50,12 @@ The design is called **Darkroom**: the warm, dim room under a red safelight, con
 
 - **Photo posts** of up to 10 photos with alt text. The camera, lens, aperture, shutter speed and ISO are read from each photo when it's uploaded.
 - **Clips:** a video per post, with play, volume and fullscreen controls in the feed. The volume you choose is remembered.
-- **Stories:** text posts with an optional title.
-- **Explore:** filter by photos, stories, clips or a tag, with more posts loading as you scroll.
+- **Stories:** text posts with an optional title, set like short articles with a drop cap. Short notes become pull quotes.
+- **Explore:** an editorial feed with no cards: large photos, titles in the condensed display type, and hairlines between posts. Filter by photos, stories, clips or a tag, with more posts loading as you scroll. Posts come up from grey into colour as they scroll into view, like a print in the developer tray, over a faint film grain.
+- **Profiles:** every member has a page with a bio, a picture and stats; a cover photo chosen from their own photos; a fan of pinned photos; and tabs for photos, stories and clips.
 - **Photo viewer:** a full-screen coverflow. Drag, swipe, use the arrow keys, or click a side photo to bring it to the centre.
-- **Tags, likes and comments,** with instant updates.
+- **Tags, likes and comments,** with instant updates. Comments spring in one after another.
+- **Navigation:** on wider screens a red fill rises through a link as you hover it, and a small red dot marks the current page. On phones a menu opens under the header with the links in big display type, and it works by keyboard.
 - **Accounts:** email and password, with rate limits on logins, sign-ups and uploads. Explore, posts and profiles are for members only.
 - **Light and dark themes,** reduced motion respected, and pages that work on phones.
 - **SEO:** titles and descriptions per page, share cards, `robots.txt`, a sitemap and structured data.
@@ -69,7 +71,10 @@ The design is called **Darkroom**: the warm, dim room under a red safelight, con
 | Media | Cloudinary (direct signed uploads), Video.js 10 |
 | Hosting | Vercel, Vercel Analytics |
 
-Three components come from [21st.dev](https://21st.dev), all by ruixen.ui, restyled for the site and credited in their files: [Image Stream Hero](https://21st.dev/@ruixen.ui/components/image-stream-hero), [HoverPlayCard](https://21st.dev/@ruixen.ui/components/hover-play-card) and [Coverflow Carousel](https://21st.dev/@ruixen.ui/components/coverflow-carousel).
+Some components are adapted from other people's work, restyled for the site and credited in their files:
+
+- From [21st.dev](https://21st.dev): [Image Stream Hero](https://21st.dev/@ruixen.ui/components/image-stream-hero), [HoverPlayCard](https://21st.dev/@ruixen.ui/components/hover-play-card) and [Coverflow Carousel](https://21st.dev/@ruixen.ui/components/coverflow-carousel) by ruixen.ui; [Portfolio Gallery](https://21st.dev/@isaiahbjork/components/portfolio-gallery) by isaiahbjork (the pinned-photo fan); and [Gallery Grid with Lightbox](https://21st.dev/@moumensoliman/components/gallery-grid-block-shadcnui) by moumensoliman (the profile photo grid).
+- From [React Bits](https://reactbits.dev) by David Haz (MIT + Commons Clause): [Fade Content](https://reactbits.dev/animations/fade-content) (the develop effect), [Noise](https://reactbits.dev/animations/noise) (film grain), [Line Sidebar](https://reactbits.dev/components/line-sidebar) (feed filters), [Animated List](https://reactbits.dev/components/animated-list) (comments), [Pill Nav](https://reactbits.dev/components/pill-nav) and [Staggered Menu](https://reactbits.dev/components/staggered-menu) (navigation). The animations run on CSS transitions, so there is no GSAP.
 
 ## Getting started
 
@@ -115,8 +120,9 @@ src/
   components/
     landing/        Landing page sections
     feed/           Feed, post, filters, clip player
-    site/           Navbar, footer, logo
-    ui/             Avatar, coverflow carousel, 21st components
+    profile/        Profile page, cover, pinned fan, photo grid, editing
+    site/           Navbar, phone menu, footer, logo
+    ui/             Avatar, carousel, develop, film grain, sidebar, list
     darkroom/       Grease-pencil circle, film-edge helpers
     videojs/        Video.js player and skin
   middleware.js     Members-only routes
