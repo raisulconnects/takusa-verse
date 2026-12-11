@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
-import { X } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, X } from "lucide-react";
 import { CoverflowCarousel } from "@/components/ui/coverflow-carousel";
 import Modal from "./Modal";
 
@@ -47,7 +48,7 @@ const chromeButton = `grid size-10 place-items-center rounded-md text-silver/80 
 // on the one that was clicked. Drag, swipe, the arrow keys or the dots move
 // through them; a side photo comes to the centre when clicked; the empty
 // space around them, the close button or Escape close it.
-function PhotoViewer({ images, startAt, caption, credit, onClose }) {
+export function PhotoViewer({ images, startAt, caption, credit, onClose, postHref }) {
   const [index, setIndex] = useState(startAt);
   const reduceMotion = useReducedMotion();
   const image = images[index] ?? images[0];
@@ -77,9 +78,21 @@ function PhotoViewer({ images, startAt, caption, credit, onClose }) {
           <span className="film-edge text-sm text-fog" aria-live="polite">
             {many ? `${index + 1} / ${images.length}` : ""}
           </span>
-          <button type="button" onClick={onClose} className={chromeButton} aria-label="Close" title="Close (Esc)">
-            <X aria-hidden className="size-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            {/* From a profile, the way on to the post and its comments */}
+            {postHref && (
+              <Link
+                href={postHref}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-sm text-silver/80 transition-colors hover:bg-white/10 hover:text-white ${focusRing}`}
+              >
+                Open post
+                <ArrowUpRight aria-hidden className="size-4" />
+              </Link>
+            )}
+            <button type="button" onClick={onClose} className={chromeButton} aria-label="Close" title="Close (Esc)">
+              <X aria-hidden className="size-5" />
+            </button>
+          </div>
         </div>
 
         {/* A click on the dark space around the strip closes it too. The card

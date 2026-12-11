@@ -21,7 +21,8 @@ export type FeedPostData = {
   likes: string[];
   createdAt: string;
   commentCount?: number;
-  user?: { _id?: string; name?: string; role?: string };
+  pinnedAt?: string | null;
+  user?: { _id?: string; name?: string; role?: string; avatar?: { url?: string } | null };
 };
 
 // How a post is drawn in the feed. The feed's "Stories" filter covers both
