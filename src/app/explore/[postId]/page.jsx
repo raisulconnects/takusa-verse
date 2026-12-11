@@ -7,12 +7,13 @@ import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { FilmGrain } from "@/components/ui/film-grain";
 
 function BackToFeed() {
   return (
     <Link
       href="/explore"
-      className="inline-flex items-center gap-2 rounded-sm text-sm text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight dark:text-fog dark:hover:text-silver"
+      className="film-edge inline-flex items-center gap-2 rounded-sm text-sm text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight dark:text-fog dark:hover:text-silver"
     >
       <ArrowLeft aria-hidden className="w-4 h-4" />
       <span>Back to Explore</span>
@@ -113,22 +114,23 @@ export default function ShowPosts({ params }) {
 
   if (status !== "ready") {
     return (
-      <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 sm:px-6 sm:pt-10" aria-busy="true">
+      <main className="mx-auto max-w-3xl px-5 pt-8 pb-16 sm:px-6 sm:pt-10" aria-busy="true">
+        <FilmGrain />
         <div role="status" aria-label="Loading the post" className="motion-safe:animate-pulse">
-          <div className="mb-8 h-4 w-32 rounded-sm bg-slate-200 dark:bg-tray" />
-          <div className="rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] dark:border-white/10 dark:bg-tray p-4 sm:p-5">
-            <div className="mb-4 h-4 w-40 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
-            <div className="aspect-[3/2] rounded-md bg-slate-200 dark:bg-white/[0.06]" />
-          </div>
+          <div className="mb-10 h-4 w-32 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
+          <div className="mb-5 h-4 w-48 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
+          <div className="aspect-[3/2] rounded-[3px] bg-slate-200 dark:bg-white/[0.06]" />
+          <div className="mt-6 h-10 w-2/3 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
         </div>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 sm:px-6 sm:pt-10">
+    <main className="mx-auto max-w-3xl px-5 pt-8 pb-16 sm:px-6 sm:pt-10">
+      <FilmGrain />
       <BackToFeed />
-      <div className="mt-6">
+      <div className="mt-8">
         <FeedPost
           key={post._id}
           post={post}
@@ -138,15 +140,21 @@ export default function ShowPosts({ params }) {
         />
       </div>
 
-      {/* The comments get their own redesign in the next phase */}
       <section
         id="comments"
         aria-labelledby="comments-title"
-        className="mt-6 scroll-mt-24 border-t border-slate-200 pt-8 dark:border-white/[0.08]"
+        className="mt-12 scroll-mt-24 border-t-2 border-slate-900 pt-6 dark:border-silver/80"
       >
-        <h2 id="comments-title" className="display text-3xl text-slate-900 dark:text-silver">
-          Comments
-        </h2>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="comments-title" className="display text-4xl text-slate-900 dark:text-silver">
+            Comments
+          </h2>
+          {commentCount !== undefined && (
+            <span className="film-edge text-sm text-slate-500 dark:text-fog">
+              {commentCount} {commentCount === 1 ? "comment" : "comments"}
+            </span>
+          )}
+        </div>
         <CommentSection postId={post._id} onCountChange={setCommentCount} />
       </section>
     </main>
