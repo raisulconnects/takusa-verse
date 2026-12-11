@@ -115,78 +115,125 @@ export function ProfileView({ userId }: { userId: string }) {
     })
     .filter((p): p is NonNullable<typeof p> => !!p);
 
+  const firstPinned = pinned.map((post) => getPostImages(post)[0]).find(Boolean);
+
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-10 pb-16 sm:pt-14">
-      <ProfileHeader profile={profile} stats={stats} onEdit={() => setEditing(true)} />
+    <div className="pb-16">
+      <ProfileCover photo={firstPinned} />
+      <div className="mx-auto max-w-5xl px-4">
+        <ProfileHeader profile={profile} stats={stats} onEdit={() => setEditing(true)} />
 
-      {/* Pinned photos: the member's own choice, up to six */}
-      {(prints.length > 0 || profile.isSelf) && (
-        <section aria-labelledby="pinned-heading" className="mt-10">
-          <h2 id="pinned-heading" className="film-edge text-sm text-slate-500 dark:text-fog">
-            ▸ Pinned{prints.length > 0 && ` · ${prints.length}/${PINS_MAX}`}
-          </h2>
-          {prints.length > 0 ? (
-            <FeaturedStrip prints={prints} onOpen={(i) => open(pinned[i])} className="mt-3" />
-          ) : (
-            <p className="mt-3 rounded-md border border-dashed border-slate-300 px-5 py-6 text-sm text-slate-600 dark:border-white/15 dark:text-fog">
-              Pin up to {PINS_MAX} photo posts to feature them here. Use the pin on a photo below, or{" "}
-              <span className="whitespace-nowrap">“Pin to profile”</span> in a post&apos;s ⋯ menu.
-            </p>
-          )}
-        </section>
-      )}
+        {/* Pinned photos: the member's own choice, up to six */}
+        {(prints.length > 0 || profile.isSelf) && (
+          <section aria-labelledby="pinned-heading" className="mt-9">
+            <h2 id="pinned-heading" className="film-edge text-sm text-slate-500 dark:text-fog">
+              ▸ Pinned{prints.length > 0 && ` · ${prints.length}/${PINS_MAX}`}
+            </h2>
+            {prints.length > 0 ? (
+              <FeaturedStrip prints={prints} onOpen={(i) => open(pinned[i])} className="mt-3" />
+            ) : (
+              <p className="mt-3 rounded-md border border-dashed border-slate-300 px-5 py-6 text-sm text-slate-600 dark:border-white/15 dark:text-fog">
+                Pin up to {PINS_MAX} photo posts to feature them here. Use the pin on a photo below, or{" "}
+                <span className="whitespace-nowrap">“Pin to profile”</span> in a post&apos;s ⋯ menu.
+              </p>
+            )}
+          </section>
+        )}
 
-      <ErrorNotice message={pinError} className="mt-4" />
+        <ErrorNotice message={pinError} className="mt-4" />
 
-      <ProfileTabs
-        userId={profile.id}
-        stats={stats}
-        isSelf={profile.isSelf}
-        name={profile.name}
-        pinsFull={pinned.length >= PINS_MAX}
-        onOpen={open}
-        onTogglePin={togglePin}
-      />
-
-      {viewing && (
-        <PhotoViewer
-          images={viewing.images}
-          startAt={0}
-          caption={viewing.caption}
-          credit={credit(viewing.createdAt)}
-          postHref={`/explore/${viewing.postId}`}
-          onClose={() => setViewing(null)}
+        <ProfileTabs
+          userId={profile.id}
+          stats={stats}
+          isSelf={profile.isSelf}
+          name={profile.name}
+          pinsFull={pinned.length >= PINS_MAX}
+          onOpen={open}
+          onTogglePin={togglePin}
         />
-      )}
 
-      {editing && (
-        <EditProfile
-          profile={profile}
-          onClose={() => setEditing(false)}
-          onSaved={(saved) => {
-            setEditing(false);
-            mutate((current) => current && { ...current, profile: { ...current.profile, ...saved } }, { revalidate: true });
-          }}
-        />
+        {viewing && (
+          <PhotoViewer
+            images={viewing.images}
+            startAt={0}
+            caption={viewing.caption}
+            credit={credit(viewing.createdAt)}
+            postHref={`/explore/${viewing.postId}`}
+            onClose={() => setViewing(null)}
+          />
+        )}
+
+        {editing && (
+          <EditProfile
+            profile={profile}
+            onClose={() => setEditing(false)}
+            onSaved={(saved) => {
+              setEditing(false);
+              mutate((current) => current && { ...current, profile: { ...current.profile, ...saved } }, { revalidate: true });
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Across the top: the first pinned photo, dimmed like a print on the
+// darkroom wall and fading into the page. With nothing pinned, the glow of
+// the safelight instead. Decorative: the same photo is in the pinned row.
+function ProfileCover({ photo }: { photo?: PostImage }) {
+  return (
+    <div aria-hidden className={cn("relative w-full overflow-hidden", photo ? "h-48 sm:h-64 lg:h-80" : "h-32 sm:h-40")}>
+      {photo ? (
+        <>
+          <div className="absolute inset-0" style={{ backgroundColor: photo.color }} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- a wide Cloudinary crop, decorative */}
+          <img
+            src={cropped(photo.url, 1920, 640)}
+            alt=""
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover opacity-80 dark:opacity-60"
+          />
+        </>
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgb(192_57_43/0.18),transparent_70%)] dark:bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgb(192_57_43/0.3),transparent_70%)]" />
       )}
+      {/* Fades into the page below */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--background)]" />
     </div>
   );
 }
 
 function ProfileHeader({ profile, stats, onEdit }: { profile: Profile; stats: Stats; onEdit: () => void }) {
   return (
-    <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
+    <header className="relative -mt-14 sm:-mt-16">
+      {/* The picture sits half over the cover, ringed in the page colour */}
       <Avatar
         name={profile.name}
         src={profile.avatar}
         colorKey={profile.id}
-        px={256}
-        className="size-24 text-3xl sm:size-28 sm:text-4xl"
+        px={288}
+        className="size-28 text-4xl ring-4 ring-[var(--background)] sm:size-32 sm:text-5xl"
       />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="display break-words text-5xl text-slate-900 sm:text-6xl dark:text-silver">{profile.name}</h1>
-          {profile.role === "admin" && <span className="film-edge text-sm text-slate-500 dark:text-fog">admin</span>}
+      <div className="mt-4 min-w-0">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="display break-words text-5xl text-slate-900 sm:text-6xl dark:text-silver">{profile.name}</h1>
+            {profile.role === "admin" && <span className="film-edge text-sm text-slate-500 dark:text-fog">admin</span>}
+          </div>
+          {profile.isSelf && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-100 dark:border-white/15 dark:text-silver dark:hover:bg-white/[0.06]",
+                focusRing,
+              )}
+            >
+              <PenLine aria-hidden className="size-4" />
+              Edit profile
+            </button>
+          )}
         </div>
         {profile.bio && (
           <p className="mt-2 max-w-prose leading-relaxed text-slate-700 dark:text-slate-300">{profile.bio}</p>
@@ -213,19 +260,6 @@ function ProfileHeader({ profile, stats, onEdit }: { profile: Profile; stats: St
           </p>
         )}
       </div>
-      {profile.isSelf && (
-        <button
-          type="button"
-          onClick={onEdit}
-          className={cn(
-            "inline-flex items-center gap-2 self-start rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-100 sm:self-end dark:border-white/15 dark:text-silver dark:hover:bg-white/[0.06]",
-            focusRing,
-          )}
-        >
-          <PenLine aria-hidden className="size-4" />
-          Edit profile
-        </button>
-      )}
     </header>
   );
 }
@@ -541,15 +575,16 @@ function ClipsTab({ userId, isSelf, name }: { userId: string; isSelf: boolean; n
 
 function ProfileSkeleton() {
   return (
-    <div role="status" aria-label="Loading the profile" className="mx-auto max-w-5xl px-4 pt-10 sm:pt-14">
-      <div className="flex flex-col gap-6 motion-safe:animate-pulse sm:flex-row sm:items-end">
-        <div className="size-24 rounded-md bg-slate-200 sm:size-28 dark:bg-white/[0.06]" />
-        <div className="flex-1 space-y-3">
+    <div role="status" aria-label="Loading the profile">
+      <div className="h-32 sm:h-40" />
+      <div className="mx-auto max-w-5xl px-4 motion-safe:animate-pulse">
+        <div className="-mt-14 size-28 rounded-md bg-slate-200 sm:-mt-16 sm:size-32 dark:bg-white/[0.06]" />
+        <div className="mt-4 space-y-3">
           <div className="h-12 w-64 rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
           <div className="h-4 w-80 max-w-full rounded-sm bg-slate-200 dark:bg-white/[0.06]" />
         </div>
       </div>
-      <div className="mt-14 grid grid-cols-2 gap-3 motion-safe:animate-pulse lg:grid-cols-3">
+      <div className="mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-3 px-4 motion-safe:animate-pulse lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="aspect-square rounded-[3px] bg-slate-200 dark:bg-white/[0.06]" />
         ))}
