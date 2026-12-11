@@ -47,7 +47,9 @@ export function FeaturedStrip({
     <div className={className}>
       {/* From tablets up: prints fanned out in 3D, overlapping, the middle
           one highest. The one under the pointer (or focus) rises a little. */}
-      <div className="relative hidden h-[270px] overflow-hidden md:block">
+      {/* Tall enough for a raised print; clipped only along the bottom, where
+          the prints slide in from */}
+      <div className="relative hidden h-[330px] [clip-path:inset(-100px_-100px_0_-100px)] md:block">
         <ul aria-hidden className="pointer-events-none flex h-full items-end justify-center -space-x-40 pb-1 lg:-space-x-44" style={{ perspective: "2400px" }}>
           {prints.map((print, index) => {
             const stagger = 70 - Math.abs(index - middle) * 18;
