@@ -10,34 +10,7 @@ import {
   parseCloudinaryUrl,
 } from "../../../../../lib/cloudinary";
 import { PUBLIC_USER_FIELDS } from "../../../../../lib/avatar";
-
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// Whether any remaining post uses this Cloudinary file. The same file can be
-// written as different URLs (with or without a version or transformation),
-// so URLs are compared by the file they point to, not as text.
-async function isStillUsed({ resourceType, publicId }) {
-  // Photos saved in the new format carry their public id
-  if (resourceType === "image" && (await Post.exists({ "images.publicId": publicId }))) {
-    return true;
-  }
-
-  // Older URLs: narrow down to URLs that end in this public id, then check
-  // each one properly
-  const endsWithId = new RegExp(`/${escapeRegex(publicId)}(\\.[^/.]+)?$`);
-  const field = resourceType === "video" ? "videoUrl" : "imageUrl";
-  const candidates = await Post.find({
-    $or: [{ [field]: endsWithId }, { "images.url": endsWithId }],
-  })
-    .select("imageUrl videoUrl images.url")
-    .lean();
-
-  return candidates.some((post) =>
-    [post.imageUrl, post.videoUrl, ...(post.images || []).map((i) => i.url)]
-      .map(parseCloudinaryUrl)
-      .some((other) => other?.resourceType === resourceType && other.publicId === publicId)
-  );
-}
+import { isStillUsed } from "../../../../../lib/assetUsage";
 
 // Removes a deleted post's photos and video from Cloudinary.
 async function deletePostMedia(post) {
@@ -58,8 +31,8 @@ async function deletePostMedia(post) {
       const asset = parseCloudinaryUrl(url);
       if (!asset) return; // not one of our uploads
 
-      // Older posts could be created with any URL, so another post could
-      // point at the same file. Leave it alone in that case.
+      // Another post, or a profile picture, could use the same file. Leave
+      // it alone in that case.
       if (await isStillUsed(asset)) return;
 
       try {

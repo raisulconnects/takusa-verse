@@ -5,12 +5,15 @@ import { getAuthUser, isValidId, jsonError } from "@/../lib/apiAuth";
 import { feedFilter } from "@/../lib/feedFilter";
 import { BIO_MAX } from "@/../lib/limits";
 import { destroyAsset, isCloudinaryConfigured, verifyUpload } from "@/../lib/cloudinary";
+import { isStillUsed } from "@/../lib/assetUsage";
 
-// Removes a replaced or removed profile picture. Logged, not reported: the
-// profile itself has already been saved.
+// Removes a replaced or removed profile picture, unless a post (or another
+// profile) still shows the same file. Logged, not reported: the profile
+// itself has already been saved.
 async function deleteOldAvatar(avatar, userId) {
   if (!avatar?.publicId || !isCloudinaryConfigured()) return;
   try {
+    if (await isStillUsed({ resourceType: "image", publicId: avatar.publicId })) return;
     const result = await destroyAsset({ publicId: avatar.publicId });
     if (result !== "ok" && result !== "not found") {
       console.error(`User ${userId}: Cloudinary said "${result}" for the old picture`);
