@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Trash2, AlertTriangle } from "lucide-react";
 import timeAgo from "../../../lib/timeAgo";
@@ -60,17 +61,30 @@ export default function Comment({ comment, commentsUpdater }) {
   return (
     <div className="flex gap-2.5 my-2.5 group">
       {/* Avatar */}
-      <Avatar name={commenterName} colorKey={comment?.userId?._id} className="mt-0.5 size-7 text-[10px]" />
+      <Avatar name={commenterName} src={comment?.userId?.avatar?.url} colorKey={comment?.userId?._id} className="mt-0.5 size-7 text-[10px]" />
 
       {/* Bubble */}
       <div className="flex-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700 rounded-2xl px-3.5 py-2 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-200">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AdminName
-              role={comment?.userId?.role}
-              name={commenterName}
-              className="font-bold text-slate-900 dark:text-slate-100 text-xs tracking-tight"
-            />
+            {comment?.userId?._id ? (
+              <Link
+                href={`/profile/${comment.userId._id}`}
+                className="rounded-sm hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight"
+              >
+                <AdminName
+                  role={comment.userId.role}
+                  name={commenterName}
+                  className="font-bold text-slate-900 dark:text-slate-100 text-xs tracking-tight"
+                />
+              </Link>
+            ) : (
+              <AdminName
+                role={comment?.userId?.role}
+                name={commenterName}
+                className="font-bold text-slate-900 dark:text-slate-100 text-xs tracking-tight"
+              />
+            )}
             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
               {time}
             </span>

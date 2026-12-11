@@ -78,6 +78,33 @@ export function FeedPost({
   const isOwner = !!userId && post.user?._id === userId;
   const isAdmin = user?.role === "admin";
 
+  // Pinned to the author's profile; only their own photo posts can be
+  const [pinned, setPinned] = useState(!!post.pinnedAt);
+  const [pinning, setPinning] = useState(false);
+  const handlePin = async () => {
+    if (pinning) return;
+    const was = pinned;
+    setActionError("");
+    setPinning(true);
+    setPinned(!was);
+    try {
+      await apiRequest(
+        `/api/posts/${post._id}/pin`,
+        {
+          method: "PUT",
+          headers: { "Content-type": "application/json" },
+          body: JSON.stringify({ pinned: !was }),
+        },
+        "The pin couldn't be changed.",
+      );
+    } catch (e) {
+      setPinned(was);
+      setActionError((e as Error).message);
+    } finally {
+      setPinning(false);
+    }
+  };
+
   const refresh = () => {
     feed?.triggerRefreseh();
     router.refresh();
@@ -299,6 +326,7 @@ export function FeedPost({
   }
 
   const name = post.user?.name || "Someone";
+  const profileHref = post.user?._id ? `/profile/${post.user._id}` : null;
   const likeWord = likes.length === 1 ? "like" : "likes";
   const comments = commentCount ?? 0;
   const commentWord = comments === 1 ? "comment" : "comments";
@@ -307,10 +335,27 @@ export function FeedPost({
     <article className="mb-5 rounded-lg border border-[#e4dbcd] bg-[#fdfbf7] p-4 sm:p-5 dark:border-white/10 dark:bg-tray">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar name={name} colorKey={post.user?._id} />
+          {/* The picture repeats the name, so only the name is a link for
+              screen readers; both open the profile */}
+          {profileHref ? (
+            <Link href={profileHref} tabIndex={-1} aria-hidden className="shrink-0 rounded-md hover:opacity-85">
+              <Avatar name={name} src={post.user?.avatar?.url} colorKey={post.user?._id} />
+            </Link>
+          ) : (
+            <Avatar name={name} colorKey={post.user?._id} />
+          )}
           <div className="min-w-0">
             <p className="truncate text-sm">
-              <span className="font-semibold text-slate-900 dark:text-silver">{name}</span>
+              {profileHref ? (
+                <Link
+                  href={profileHref}
+                  className={cn(quietButton, "font-semibold text-slate-900 hover:underline hover:underline-offset-4 dark:text-silver")}
+                >
+                  {name}
+                </Link>
+              ) : (
+                <span className="font-semibold text-slate-900 dark:text-silver">{name}</span>
+              )}
               {post.user?.role === "admin" && (
                 <span className="film-edge ml-2 text-xs text-slate-500 dark:text-fog">admin</span>
               )}
@@ -326,6 +371,8 @@ export function FeedPost({
             deleteLabel={isOwner ? "Delete post" : "Delete as admin"}
             onEdit={() => setIsEditing(true)}
             onDelete={handleDelete}
+            pinLabel={isOwner && kind === "photos" ? (pinned ? "Unpin from profile" : "Pin to profile") : undefined}
+            onPin={handlePin}
           />
         )}
       </header>
@@ -396,11 +443,16 @@ function PostMenu({
   deleteLabel,
   onEdit,
   onDelete,
+  pinLabel,
+  onPin,
 }: {
   canEdit: boolean;
   deleteLabel: string;
   onEdit: () => void;
   onDelete: () => void;
+  // Shown on the owner's photo posts
+  pinLabel?: string;
+  onPin?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -486,6 +538,19 @@ function PostMenu({
                   className={cn(item, "text-slate-700 dark:text-silver")}
                 >
                   Edit text
+                </button>
+              )}
+              {pinLabel && onPin && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    close(true);
+                    onPin();
+                  }}
+                  className={cn(item, "text-slate-700 dark:text-silver")}
+                >
+                  {pinLabel}
                 </button>
               )}
               <button

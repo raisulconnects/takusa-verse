@@ -90,7 +90,7 @@ export default function CommentSection({ postId, onCountChange }) {
     <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
       {/* 🔹 Comment input box */}
       <div className="flex items-center gap-2.5 mb-4 p-1.5 pl-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-2xl focus-within:ring-2 focus-within:ring-rose-500/20 focus-within:border-rose-500 focus-within:bg-white dark:focus-within:bg-slate-800 transition-all shadow-xs">
-        <Avatar name={userName} colorKey={session?.user?.id} className="size-7 text-[10px]" />
+        <Avatar name={userName} src={session?.user?.avatar} colorKey={session?.user?.id} className="size-7 text-[10px]" />
         <input
           value={inputComment}
           onChange={(e) => setInputComment(e.target.value)}

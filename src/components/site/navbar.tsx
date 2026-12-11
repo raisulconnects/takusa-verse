@@ -105,7 +105,12 @@ export default function Navbar() {
                 aria-label={`Your profile, ${userName}`}
                 className="hidden rounded-md transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-safelight sm:block"
               >
-                <Avatar name={userName} colorKey={(session?.user as { id?: string } | undefined)?.id} className="size-9 text-xs" />
+                <Avatar
+                  name={userName}
+                  src={(session?.user as { avatar?: string | null } | undefined)?.avatar}
+                  colorKey={(session?.user as { id?: string } | undefined)?.id}
+                  className="size-9 text-xs"
+                />
               </Link>
               <button
                 type="button"
