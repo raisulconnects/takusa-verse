@@ -105,13 +105,14 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 h-16 border-b border-slate-200/80 bg-baryta/90 backdrop-blur-md dark:border-white/[0.06] dark:bg-umber/90">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-5 sm:gap-4 sm:px-6">
+      {/* Under 380px (small phones) the padding and gaps tighten, so the row fits */}
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 min-[380px]:px-5 sm:gap-4 sm:px-6">
         <Wordmark href={loggedIn ? "/explore" : "/"} />
 
         {/* Phones get these links from the menu button instead */}
         <div className="hidden min-w-0 sm:block">{navItems && <MainNav items={navItems} />}</div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 min-[380px]:gap-1.5 sm:gap-2">
           <ThemeToggle />
           {loggedIn && (
             <>

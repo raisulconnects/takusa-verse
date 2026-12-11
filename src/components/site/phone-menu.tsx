@@ -200,7 +200,8 @@ export function PhoneMenu({
         )}
       >
         {/* The label rolls from Menu to Close */}
-        <span aria-hidden className="relative block h-[1em] overflow-hidden leading-none">
+        {/* On small phones only the icon shows; the button keeps its label */}
+        <span aria-hidden className="relative hidden h-[1em] overflow-hidden leading-none min-[380px]:block">
           <span
             className="flex flex-col leading-none"
             style={{
