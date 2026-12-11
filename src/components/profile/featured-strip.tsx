@@ -12,7 +12,7 @@
 // and reduced motion skips the entrance and the lift.
 
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 export type FeaturedPrint = {
@@ -36,6 +36,8 @@ export function FeaturedStrip({
   className?: string;
 }) {
   const [lifted, setLifted] = useState<number | null>(null);
+  const [ringed, setRinged] = useState<number | null>(null); // keyboard focus
+  const [entered, setEntered] = useState(false);
   const reduceMotion = useReducedMotion();
   if (!prints.length) return null;
 
@@ -44,44 +46,77 @@ export function FeaturedStrip({
   return (
     <div className={className}>
       {/* From tablets up: prints fanned out in 3D, overlapping, the middle
-          one highest. The one under the pointer (or focus) rises. */}
+          one highest. The one under the pointer (or focus) rises a little. */}
       <div className="relative hidden h-[270px] overflow-hidden md:block">
-        <ul className="flex h-full items-end justify-center -space-x-40 pb-1 lg:-space-x-44" style={{ perspective: "2400px" }}>
+        <ul aria-hidden className="pointer-events-none flex h-full items-end justify-center -space-x-40 pb-1 lg:-space-x-44" style={{ perspective: "2400px" }}>
           {prints.map((print, index) => {
             const stagger = 70 - Math.abs(index - middle) * 18;
             const isLifted = lifted === index;
-            const othersLifted = lifted !== null && !isLifted;
-            const y = isLifted ? -95 : othersLifted ? 0 : -stagger;
 
             return (
               <motion.li
                 key={print.id}
                 style={{ zIndex: isLifted ? prints.length + 1 : prints.length - index }}
                 initial={reduceMotion ? false : { rotateY: -40, y: 160, opacity: 0 }}
-                animate={{ rotateY: -40, y: reduceMotion ? -stagger : y, opacity: 1 }}
-                transition={{ duration: 0.25, delay: lifted === null ? index * 0.05 : 0, ease: [0.25, 0.1, 0.25, 1] }}
+                animate={{ rotateY: -40, y: isLifted && !reduceMotion ? -stagger - 28 : -stagger, opacity: 1 }}
+                transition={
+                  lifted === null && !entered
+                    ? { duration: 0.25, delay: index * 0.05, ease: [0.25, 0.1, 0.25, 1] }
+                    : { type: "spring", stiffness: 260, damping: 30 }
+                }
+                onAnimationComplete={() => setEntered(true)}
                 className="shrink-0"
               >
-                <button
-                  type="button"
-                  onClick={() => onOpen(index)}
-                  onPointerEnter={() => setLifted(index)}
-                  onPointerLeave={() => setLifted(null)}
-                  onFocus={() => setLifted(index)}
-                  onBlur={() => setLifted(null)}
-                  aria-label={`Open ${print.title || print.alt}`}
+                <div
                   className={cn(
-                    "block aspect-[3/2] w-72 cursor-pointer overflow-hidden rounded-[3px] shadow-[18px_0_24px_rgb(0_0_0/0.35)] lg:w-80",
-                    focusRing,
+                    "aspect-[3/2] w-72 overflow-hidden rounded-[3px] shadow-[18px_0_24px_rgb(0_0_0/0.35)] lg:w-80",
+                    ringed === index && "outline-2 outline-offset-2 outline-safelight",
                   )}
                   style={{ backgroundColor: print.color }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- transformed in 3D; next/image adds nothing here */}
                   <img src={print.src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                </button>
+                </div>
               </motion.li>
             );
           })}
+        </ul>
+
+        {/* What you point at and click: one fixed slice per print, lined up
+            with it. They don't move when a print rises, so the hover can't
+            jump to the print behind and back. */}
+        <ul className="absolute inset-0">
+          {prints.map((print, index) => (
+            <li
+              key={print.id}
+              // The outer slices reach out to the edges of the tilted prints
+              className="absolute inset-y-0 [--step:8rem] left-[calc(50%+var(--slot)*var(--step)-var(--step)/2-var(--out-l))] w-[calc(var(--step)+var(--out-l)+var(--out-r))] lg:[--step:9rem]"
+              style={
+                {
+                  "--slot": index - (prints.length - 1) / 2,
+                  "--out-l": index === 0 ? "3rem" : "0rem",
+                  "--out-r": index === prints.length - 1 ? "3rem" : "0rem",
+                } as CSSProperties
+              }
+            >
+              <button
+                type="button"
+                onClick={() => onOpen(index)}
+                onPointerEnter={() => setLifted(index)}
+                onPointerLeave={() => setLifted((current) => (current === index ? null : current))}
+                onFocus={(e) => {
+                  setLifted(index);
+                  if (e.currentTarget.matches(":focus-visible")) setRinged(index);
+                }}
+                onBlur={() => {
+                  setLifted(null);
+                  setRinged(null);
+                }}
+                aria-label={`Open ${print.title || print.alt}`}
+                className="block h-full w-full cursor-pointer outline-none"
+              />
+            </li>
+          ))}
         </ul>
       </div>
 
