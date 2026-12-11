@@ -7,6 +7,7 @@ import Post from "../../../../models/Post";
 import User from "../../../../models/User";
 import { getAuthUser, isValidId, jsonError } from "../../../../lib/apiAuth";
 import { COMMENT_MAX } from "../../../../lib/limits";
+import { PUBLIC_USER_FIELDS } from "../../../../lib/avatar";
 
 export async function POST(req) {
   try {
@@ -63,7 +64,7 @@ export async function GET(req) {
     if (!isValidId(postId)) return jsonError("Invalid post id", 400);
 
     const allComments = await Comment.find({ postId })
-      .populate({ path: "userId", select: "name role", model: User })
+      .populate({ path: "userId", select: PUBLIC_USER_FIELDS, model: User })
       .sort({ createdAt: -1 });
 
     return NextResponse.json({ data: allComments });

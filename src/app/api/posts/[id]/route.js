@@ -9,6 +9,7 @@ import {
   isCloudinaryConfigured,
   parseCloudinaryUrl,
 } from "../../../../../lib/cloudinary";
+import { PUBLIC_USER_FIELDS } from "../../../../../lib/avatar";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -149,7 +150,7 @@ export async function GET(req, { params }) {
     if (!isValidId(id)) return jsonError("Invalid post id", 400);
 
     const post = await Post.findById(id)
-      .populate({ path: "user", select: "name role", model: User })
+      .populate({ path: "user", select: PUBLIC_USER_FIELDS, model: User })
       .lean();
     if (!post) return jsonError("Post not found", 404);
 

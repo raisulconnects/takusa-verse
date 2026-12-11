@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { BIO_MAX } from "../lib/limits";
 
 const UserSchema = new mongoose.Schema(
   {
@@ -6,6 +7,15 @@ const UserSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     role: { type: String },
+    bio: { type: String, maxlength: BIO_MAX, default: undefined },
+    // Profile picture on Cloudinary, in the user's own folder
+    avatar: {
+      type: new mongoose.Schema(
+        { url: { type: String, required: true }, publicId: { type: String, required: true } },
+        { _id: false }
+      ),
+      default: undefined,
+    },
   },
   { timestamps: true }
 );

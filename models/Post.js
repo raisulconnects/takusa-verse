@@ -68,6 +68,8 @@ const PostSchema = new mongoose.Schema(
     // images; drop it once every database has been migrated.
     imageUrl: { type: String, default: undefined },
     videoUrl: { type: String, default: null },
+    // Set when the author pins this photo post to their profile
+    pinnedAt: { type: Date, default: undefined },
     comments: {
       type: [mongoose.Schema.Types.ObjectId],
       ref: "Comment",
@@ -78,6 +80,9 @@ const PostSchema = new mongoose.Schema(
 );
 
 PostSchema.index({ "images.publicId": 1 });
+// A profile's posts, newest first, and its pinned posts
+PostSchema.index({ user: 1, createdAt: -1 });
+PostSchema.index({ user: 1, pinnedAt: -1 }, { partialFilterExpression: { pinnedAt: { $exists: true } } });
 PostSchema.index({ tags: 1, createdAt: -1 });
 
 export default mongoose.models.Post || mongoose.model("Post", PostSchema);
