@@ -18,12 +18,12 @@ export async function GET(req, { params }) {
 
     const isSelf = id === auth.id;
     const user = await User.findById(id)
-      .select(`name role bio avatar createdAt${isSelf ? " email" : ""}`)
+      .select(`name role bio avatar coverPost createdAt${isSelf ? " email" : ""}`)
       .lean();
     if (!user) return jsonError("Member not found", 404);
 
     const mine = { user: user._id };
-    const [photos, stories, clips, totals, pinned] = await Promise.all([
+    const [photos, stories, clips, totals, pinned, coverPost] = await Promise.all([
       Post.countDocuments({ ...mine, ...feedFilter("photos", null) }),
       Post.countDocuments({ ...mine, ...feedFilter("stories", null) }),
       Post.countDocuments({ ...mine, ...feedFilter("clips", null) }),
@@ -51,7 +51,12 @@ export async function GET(req, { params }) {
         .sort({ pinnedAt: -1 })
         .limit(PINS_MAX)
         .lean(),
+      // A deleted post simply leaves no cover
+      user.coverPost
+        ? Post.findOne({ _id: user.coverPost, user: user._id }).select("title images imageUrl").lean()
+        : null,
     ]);
+    const coverImage = coverPost && (coverPost.images?.[0] || (coverPost.imageUrl && { url: coverPost.imageUrl }));
 
     return NextResponse.json({
       profile: {
@@ -60,6 +65,9 @@ export async function GET(req, { params }) {
         role: user.role || null,
         bio: user.bio || "",
         avatar: user.avatar?.url || null,
+        cover: coverImage
+          ? { postId: String(coverPost._id), url: coverImage.url, color: coverImage.color || null }
+          : null,
         joinedAt: user.createdAt || null,
         ...(isSelf && { email: user.email }),
         isSelf,

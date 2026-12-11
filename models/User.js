@@ -16,6 +16,8 @@ const UserSchema = new mongoose.Schema(
       ),
       default: undefined,
     },
+    // The photo post shown as the profile's cover, chosen by the user
+    coverPost: { type: mongoose.Schema.Types.ObjectId, ref: "Post", default: undefined },
   },
   { timestamps: true }
 );

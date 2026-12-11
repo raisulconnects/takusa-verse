@@ -1,14 +1,18 @@
 "use client";
 
-// The pinned photos: a straight row of prints with frame numbers.
+// Adapted from Portfolio Gallery by isaiahbjork, from 21st.dev:
+// https://21st.dev/@isaiahbjork/components/portfolio-gallery
 //
-// It began as Portfolio Gallery by isaiahbjork, from 21st.dev
-// (https://21st.dev/@isaiahbjork/components/portfolio-gallery). The 3D fan
-// was dropped, so the photos are seen whole; what's left of it is the print
-// lifting toward you on hover, each one coming in a moment after the one
-// before, and a row to swipe through on phones.
+// Changes from the original: it shows a member's pinned photo posts at the
+// foot of their profile, under a heading of its own; motion/react instead of
+// framer-motion; photos with square corners as prints, and the post's own
+// colour behind each one while it loads; the fan is built from at most six
+// prints, so the overlap and lift suit that; phones get a row you swipe
+// through instead of an endless marquee; it can be used with the keyboard;
+// and reduced motion skips the entrance and the lift.
 
 import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type FeaturedPrint = {
@@ -31,49 +35,73 @@ export function FeaturedStrip({
   onOpen: (index: number) => void;
   className?: string;
 }) {
+  const [lifted, setLifted] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
   if (!prints.length) return null;
 
+  const middle = Math.floor(prints.length / 2);
+
   return (
-    <ul
-      className={cn(
-        // Phones: a row to swipe through. Wider screens: up to six in a row.
-        "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-2 [scrollbar-width:none]",
-        "sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-6",
-        className,
-      )}
-    >
-      {prints.map((print, index) => (
-        <motion.li
-          key={print.id}
-          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: reduceMotion ? 0 : index * 0.05 }}
-          className="w-56 shrink-0 snap-start sm:w-auto"
-        >
-          <button
-            type="button"
-            onClick={() => onOpen(index)}
-            aria-label={`Open ${print.title || print.alt}`}
-            className={cn(
-              "group block w-full cursor-zoom-in text-left transition-transform duration-200 motion-safe:hover:-translate-y-1",
-              focusRing,
-            )}
-          >
-            <span
-              className="block aspect-[3/2] overflow-hidden rounded-[3px] shadow-[0_10px_24px_-12px_rgb(0_0_0/0.5)] transition-shadow group-hover:shadow-[0_18px_30px_-12px_rgb(0_0_0/0.6)]"
+    <div className={className}>
+      {/* From tablets up: prints fanned out in 3D, overlapping, the middle
+          one highest. The one under the pointer (or focus) rises. */}
+      <div className="relative hidden h-[270px] overflow-hidden md:block">
+        <ul className="flex h-full items-end justify-center -space-x-40 pb-1 lg:-space-x-44" style={{ perspective: "2400px" }}>
+          {prints.map((print, index) => {
+            const stagger = 70 - Math.abs(index - middle) * 18;
+            const isLifted = lifted === index;
+            const othersLifted = lifted !== null && !isLifted;
+            const y = isLifted ? -95 : othersLifted ? 0 : -stagger;
+
+            return (
+              <motion.li
+                key={print.id}
+                style={{ zIndex: isLifted ? prints.length + 1 : prints.length - index }}
+                initial={reduceMotion ? false : { rotateY: -40, y: 160, opacity: 0 }}
+                animate={{ rotateY: -40, y: reduceMotion ? -stagger : y, opacity: 1 }}
+                transition={{ duration: 0.25, delay: lifted === null ? index * 0.05 : 0, ease: [0.25, 0.1, 0.25, 1] }}
+                className="shrink-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpen(index)}
+                  onPointerEnter={() => setLifted(index)}
+                  onPointerLeave={() => setLifted(null)}
+                  onFocus={() => setLifted(index)}
+                  onBlur={() => setLifted(null)}
+                  aria-label={`Open ${print.title || print.alt}`}
+                  className={cn(
+                    "block aspect-[3/2] w-72 cursor-pointer overflow-hidden rounded-[3px] shadow-[18px_0_24px_rgb(0_0_0/0.35)] lg:w-80",
+                    focusRing,
+                  )}
+                  style={{ backgroundColor: print.color }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- transformed in 3D; next/image adds nothing here */}
+                  <img src={print.src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                </button>
+              </motion.li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Phones: a row to swipe through, each print snapping into place */}
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:hidden">
+        {prints.map((print, index) => (
+          <li key={print.id} className="shrink-0 snap-start">
+            <button
+              type="button"
+              onClick={() => onOpen(index)}
+              aria-label={`Open ${print.title || print.alt}`}
+              className={cn("block aspect-[3/2] w-64 overflow-hidden rounded-[3px]", focusRing)}
               style={{ backgroundColor: print.color }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- a sized Cloudinary copy is passed in */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- matches the fan above */}
               <img src={print.src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-            </span>
-            <span className="film-edge mt-1.5 flex gap-2 text-xs text-slate-500 dark:text-fog">
-              <span className="text-safelight/90">{String(index + 1).padStart(2, "0")}</span>
-              {print.title && <span className="truncate">{print.title}</span>}
-            </span>
-          </button>
-        </motion.li>
-      ))}
-    </ul>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

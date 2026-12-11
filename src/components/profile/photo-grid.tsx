@@ -10,11 +10,12 @@
 // filters and heading are gone; motion/react instead of framer-motion, and
 // plain buttons instead of shadcn's Card, Badge and Button; tiles have square
 // corners like prints on a contact sheet, with a frame number under each;
-// the overlay also shows on keyboard focus; an owner can pin a post from its
-// tile; and reduced motion skips the entrance and the zoom.
+// the overlay also shows on keyboard focus; an owner can pin a post, or make
+// it the profile's cover, from its tile; and reduced motion skips the
+// entrance and the zoom.
 
 import { motion, useReducedMotion } from "motion/react";
-import { Images, Pin } from "lucide-react";
+import { Images, PanelTop, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type GridPhoto = {
@@ -25,6 +26,7 @@ export type GridPhoto = {
   title?: string;
   count: number; // photos in the post
   pinned?: boolean;
+  cover?: boolean;
 };
 
 const focusRing =
@@ -37,12 +39,14 @@ export function PhotoGrid({
   photos,
   onOpen,
   onTogglePin,
+  onSetCover,
   pinsFull = false,
 }: {
   photos: GridPhoto[];
   onOpen: (index: number) => void;
   // Only on your own profile
   onTogglePin?: (index: number) => void;
+  onSetCover?: (index: number) => void;
   pinsFull?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
@@ -93,6 +97,25 @@ export function PhotoGrid({
               )}
             </button>
 
+            {onSetCover && (
+              <button
+                type="button"
+                onClick={() => onSetCover(index)}
+                aria-pressed={!!photo.cover}
+                aria-label={photo.cover ? `${photo.title || photo.alt} is your cover. Remove it` : `Use ${photo.title || photo.alt} as your cover`}
+                title={photo.cover ? "Your cover. Click to remove it" : "Use as your cover"}
+                className={cn(
+                  "absolute top-2 right-11 grid size-8 place-items-center rounded-sm transition-opacity",
+                  photo.cover
+                    ? "bg-silver text-umber"
+                    : "bg-black/60 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+                  focusRing,
+                )}
+              >
+                <PanelTop aria-hidden className="size-4" />
+              </button>
+            )}
+
             {onTogglePin && (
               <button
                 type="button"
@@ -120,6 +143,7 @@ export function PhotoGrid({
           <p className="film-edge mt-1.5 flex items-center gap-2 text-xs text-slate-500 dark:text-fog">
             <span className="text-safelight/90">{frameNumber(index + 1)}</span>
             {photo.pinned && <span>pinned</span>}
+            {photo.cover && <span>cover</span>}
           </p>
         </motion.li>
       ))}

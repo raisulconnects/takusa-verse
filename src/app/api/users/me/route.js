@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import User from "@/../models/User";
-import { getAuthUser, jsonError } from "@/../lib/apiAuth";
+import Post from "@/../models/Post";
+import { getAuthUser, isValidId, jsonError } from "@/../lib/apiAuth";
+import { feedFilter } from "@/../lib/feedFilter";
 import { BIO_MAX } from "@/../lib/limits";
 import { destroyAsset, isCloudinaryConfigured, verifyUpload } from "@/../lib/cloudinary";
 
@@ -22,6 +24,8 @@ async function deleteOldAvatar(avatar, userId) {
 //   bio:    text, up to BIO_MAX characters ("" clears it)
 //   avatar: a Cloudinary upload result { publicId, version, format, signature }
 //           from a signed upload, or null to remove the picture
+//   coverPostId: the id of one of your photo posts to use as the cover, or
+//           null to remove it
 export async function PATCH(req) {
   try {
     const auth = await getAuthUser();
@@ -51,6 +55,21 @@ export async function PATCH(req) {
       }
     }
 
+    if ("coverPostId" in body) {
+      if (body.coverPostId === null) {
+        unset.coverPost = "";
+      } else {
+        if (!isValidId(body.coverPostId)) return jsonError("Invalid post id", 400);
+        const ownPhotoPost = await Post.exists({
+          _id: body.coverPostId,
+          user: auth.id,
+          ...feedFilter("photos", null),
+        });
+        if (!ownPhotoPost) return jsonError("Only your own photo posts can be the cover", 400);
+        set.coverPost = body.coverPostId;
+      }
+    }
+
     if (!Object.keys(set).length && !Object.keys(unset).length) {
       return jsonError("Nothing to update", 400);
     }
@@ -72,10 +91,11 @@ export async function PATCH(req) {
       await deleteOldAvatar(before.avatar, auth.id);
     }
 
-    const user = await User.findById(auth.id).select("bio avatar").lean();
+    const user = await User.findById(auth.id).select("bio avatar coverPost").lean();
     return NextResponse.json({
       bio: user?.bio || "",
       avatar: user?.avatar?.url || null,
+      coverPostId: user?.coverPost ? String(user.coverPost) : null,
     });
   } catch (e) {
     console.error("Profile update error:", e.message);

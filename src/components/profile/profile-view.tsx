@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { motion, useReducedMotion } from "motion/react";
-import { Mail, PenLine, Play } from "lucide-react";
+import { ImageOff, Mail, PenLine, Play } from "lucide-react";
 import { PhotoViewer } from "@/app/Components/PhotoGallery";
 import ErrorNotice from "@/app/Components/ErrorNotice";
 import { Avatar } from "@/components/ui/avatar";
@@ -27,10 +27,12 @@ type Profile = {
   role: string | null;
   bio: string;
   avatar: string | null;
+  cover: Cover | null;
   joinedAt: string | null;
   email?: string;
   isSelf: boolean;
 };
+type Cover = { postId: string; url: string; color?: string | null };
 type Stats = { posts: number; photoPosts: number; stories: number; clips: number; photos: number; likes: number };
 type PinnedPost = { _id: string; title?: string; images?: PostImage[]; imageUrl?: string; createdAt?: string };
 type ProfileData = { profile: Profile; stats: Stats; pinned: PinnedPost[] };
@@ -60,6 +62,7 @@ export function ProfileView({ userId }: { userId: string }) {
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState<Viewing | null>(null);
   const [pinError, setPinError] = useState("");
+  const [coverError, setCoverError] = useState("");
 
   if (error) {
     const missing = (error as Error & { status?: number }).status === 404;
@@ -106,6 +109,24 @@ export function ProfileView({ userId }: { userId: string }) {
     mutate();
   };
 
+  // The cover changes at once, then the profile is reloaded from the server
+  const setCover = async (cover: Cover | null) => {
+    setCoverError("");
+    const before = profile.cover;
+    mutate((current) => current && { ...current, profile: { ...current.profile, cover } }, { revalidate: false });
+    try {
+      await apiRequest(
+        "/api/users/me",
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coverPostId: cover?.postId ?? null }) },
+        "The cover couldn't be changed.",
+      );
+    } catch (e) {
+      mutate((current) => current && { ...current, profile: { ...current.profile, cover: before } }, { revalidate: false });
+      setCoverError((e as Error).message);
+    }
+    mutate();
+  };
+
   const prints = pinned
     .map((post) => {
       const first = getPostImages(post)[0];
@@ -115,32 +136,12 @@ export function ProfileView({ userId }: { userId: string }) {
     })
     .filter((p): p is NonNullable<typeof p> => !!p);
 
-  const firstPinned = pinned.map((post) => getPostImages(post)[0]).find(Boolean);
-
   return (
     <div className="pb-16">
-      <ProfileCover photo={firstPinned} />
+      <ProfileCover cover={profile.cover} onRemove={profile.isSelf ? () => setCover(null) : undefined} />
       <div className="mx-auto max-w-5xl px-4">
         <ProfileHeader profile={profile} stats={stats} onEdit={() => setEditing(true)} />
-
-        {/* Pinned photos: the member's own choice, up to six */}
-        {(prints.length > 0 || profile.isSelf) && (
-          <section aria-labelledby="pinned-heading" className="mt-9">
-            <h2 id="pinned-heading" className="film-edge text-sm text-slate-500 dark:text-fog">
-              ▸ Pinned{prints.length > 0 && ` · ${prints.length}/${PINS_MAX}`}
-            </h2>
-            {prints.length > 0 ? (
-              <FeaturedStrip prints={prints} onOpen={(i) => open(pinned[i])} className="mt-3" />
-            ) : (
-              <p className="mt-3 rounded-md border border-dashed border-slate-300 px-5 py-6 text-sm text-slate-600 dark:border-white/15 dark:text-fog">
-                Pin up to {PINS_MAX} photo posts to feature them here. Use the pin on a photo below, or{" "}
-                <span className="whitespace-nowrap">“Pin to profile”</span> in a post&apos;s ⋯ menu.
-              </p>
-            )}
-          </section>
-        )}
-
-        <ErrorNotice message={pinError} className="mt-4" />
+        <ErrorNotice message={coverError} className="mt-4" />
 
         <ProfileTabs
           userId={profile.id}
@@ -150,7 +151,35 @@ export function ProfileView({ userId }: { userId: string }) {
           pinsFull={pinned.length >= PINS_MAX}
           onOpen={open}
           onTogglePin={togglePin}
+          coverId={profile.cover?.postId ?? null}
+          onSetCover={setCover}
         />
+
+        <ErrorNotice message={pinError} className="mt-4" />
+
+        {/* Pinned photos, fanned out at the foot: the member's own choice, up to six */}
+        {(prints.length > 0 || profile.isSelf) && (
+          <section aria-labelledby="pinned-heading" className="mt-16 border-t border-slate-200 pt-10 dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 id="pinned-heading" className="display text-3xl text-slate-900 sm:text-4xl dark:text-silver">
+                {profile.isSelf ? "Your pinned photos" : `Pinned by ${profile.name}`}
+              </h2>
+              {prints.length > 0 && (
+                <p className="film-edge text-sm text-slate-500 dark:text-fog">
+                  {prints.length}/{PINS_MAX} pinned
+                </p>
+              )}
+            </div>
+            {prints.length > 0 ? (
+              <FeaturedStrip prints={prints} onOpen={(i) => open(pinned[i])} className="mt-6" />
+            ) : (
+              <p className="mt-4 rounded-md border border-dashed border-slate-300 px-5 py-6 text-sm text-slate-600 dark:border-white/15 dark:text-fog">
+                Pin up to {PINS_MAX} photo posts to feature them here. Use the pin on a photo above, or{" "}
+                <span className="whitespace-nowrap">“Pin to profile”</span> in a post&apos;s ⋯ menu.
+              </p>
+            )}
+          </section>
+        )}
 
         {viewing && (
           <PhotoViewer
@@ -178,28 +207,45 @@ export function ProfileView({ userId }: { userId: string }) {
   );
 }
 
-// Across the top: the first pinned photo, dimmed like a print on the
-// darkroom wall and fading into the page. With nothing pinned, the glow of
-// the safelight instead. Decorative: the same photo is in the pinned row.
-function ProfileCover({ photo }: { photo?: PostImage }) {
+// Across the top: the photo the member chose as their cover, dimmed like a
+// print on the darkroom wall and fading into the page. Without one, the glow
+// of the safelight. The photo is decorative; its post is in the grid below.
+function ProfileCover({ cover, onRemove }: { cover: Cover | null; onRemove?: () => void }) {
   return (
-    <div aria-hidden className={cn("relative w-full overflow-hidden", photo ? "h-48 sm:h-64 lg:h-80" : "h-32 sm:h-40")}>
-      {photo ? (
-        <>
-          <div className="absolute inset-0" style={{ backgroundColor: photo.color }} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- a wide Cloudinary crop, decorative */}
-          <img
-            src={cropped(photo.url, 1920, 640)}
-            alt=""
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover opacity-80 dark:opacity-60"
-          />
-        </>
-      ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgb(192_57_43/0.18),transparent_70%)] dark:bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgb(192_57_43/0.3),transparent_70%)]" />
+    <div className={cn("relative w-full overflow-hidden", cover ? "h-48 sm:h-64 lg:h-80" : "h-32 sm:h-40")}>
+      <div aria-hidden className="absolute inset-0">
+        {cover ? (
+          <>
+            <div className="absolute inset-0" style={{ backgroundColor: cover.color ?? undefined }} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- a wide Cloudinary crop, decorative */}
+            <img
+              src={cropped(cover.url, 1920, 640)}
+              alt=""
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover opacity-80 dark:opacity-60"
+            />
+          </>
+        ) : (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgb(192_57_43/0.18),transparent_70%)] dark:bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgb(192_57_43/0.3),transparent_70%)]" />
+        )}
+        {/* Fades into the page below */}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--background)]" />
+      </div>
+      {cover && onRemove && (
+        <div className="relative mx-auto flex max-w-5xl justify-end px-4 pt-4">
+          <button
+            type="button"
+            onClick={onRemove}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md bg-black/55 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/70",
+              focusRing,
+            )}
+          >
+            <ImageOff aria-hidden className="size-3.5" />
+            Remove cover
+          </button>
+        </div>
       )}
-      {/* Fades into the page below */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--background)]" />
     </div>
   );
 }
@@ -274,6 +320,8 @@ function ProfileTabs({
   pinsFull,
   onOpen,
   onTogglePin,
+  coverId,
+  onSetCover,
 }: {
   userId: string;
   stats: Stats;
@@ -282,6 +330,8 @@ function ProfileTabs({
   pinsFull: boolean;
   onOpen: (post: FeedPostData) => void;
   onTogglePin: (postId: string, pin: boolean, onDone?: (pinned: boolean) => void) => void;
+  coverId: string | null;
+  onSetCover: (cover: Cover | null) => void;
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
@@ -334,7 +384,7 @@ function ProfileTabs({
 
       <div className="mt-6">
         {tab === "photos" && (
-          <PhotosTab key={`photos:${userId}`} userId={userId} isSelf={isSelf} name={name} pinsFull={pinsFull} onOpen={onOpen} onTogglePin={onTogglePin} />
+          <PhotosTab key={`photos:${userId}`} userId={userId} isSelf={isSelf} name={name} pinsFull={pinsFull} onOpen={onOpen} onTogglePin={onTogglePin} coverId={coverId} onSetCover={onSetCover} />
         )}
         {tab === "stories" && <StoriesTab key={`stories:${userId}`} userId={userId} isSelf={isSelf} name={name} />}
         {tab === "clips" && <ClipsTab key={`clips:${userId}`} userId={userId} isSelf={isSelf} name={name} />}
@@ -409,6 +459,8 @@ function PhotosTab({
   pinsFull,
   onOpen,
   onTogglePin,
+  coverId,
+  onSetCover,
 }: {
   userId: string;
   isSelf: boolean;
@@ -416,6 +468,8 @@ function PhotosTab({
   pinsFull: boolean;
   onOpen: (post: FeedPostData) => void;
   onTogglePin: (postId: string, pin: boolean, onDone?: (pinned: boolean) => void) => void;
+  coverId: string | null;
+  onSetCover: (cover: Cover | null) => void;
 }) {
   const list = useProfilePosts(userId, "photos");
   const photos = list.posts.map((post) => {
@@ -429,6 +483,7 @@ function PhotosTab({
       title: post.title,
       count: images.length,
       pinned: !!post.pinnedAt,
+      cover: post._id === coverId,
     };
   });
 
@@ -446,6 +501,16 @@ function PhotosTab({
                   onTogglePin(post._id, !post.pinnedAt, (pinned) =>
                     list.update(post._id, { pinnedAt: pinned ? new Date().toISOString() : null }),
                   );
+                }
+              : undefined
+          }
+          onSetCover={
+            isSelf
+              ? (i) => {
+                  const post = list.posts[i];
+                  const first = getPostImages(post)[0];
+                  if (post._id === coverId) onSetCover(null);
+                  else if (first) onSetCover({ postId: post._id, url: first.url, color: first.color });
                 }
               : undefined
           }
